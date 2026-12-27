@@ -1,20 +1,22 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
+  Activity,
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   Check,
   Coins,
   Copy,
   ExternalLink,
-  History,
+  FileText,
+  Loader2,
   ShieldAlert,
   Wallet,
 } from 'lucide-react';
 import type { PublicScammerProfile } from '@/lib/lookup';
-import type { BtcAddressIntel, BtcLiveIntel } from '@/lib/btc';
-import { formatSatsToBtc } from '@/lib/btc';
 import type { RuggedToken, TokenChain, WalletChain } from '@/lib/constants';
 import {
   getTokenExplorerLinks,
@@ -22,21 +24,47 @@ import {
   getTxOrCaExplorerUrl,
   getWalletExplorerUrl,
 } from '@/lib/normalize';
-import type { TokenLiveMeta } from '@/lib/token-meta';
+import type { TokenIntelResponse } from '@/lib/token-intel';
+import type { WalletIntelResponse } from '@/lib/wallet-intel';
 import { parseSafeArchiveUrl } from '@/lib/validation';
 import { ProofLightbox } from './ProofLightbox';
-import { getTrustStateMeta, TrustBadge } from './TrustBadge';
+import { TrustBadge } from './TrustBadge';
 
 function formatUsd(amount?: number | null): string {
   if (typeof amount !== 'number' || !Number.isFinite(amount)) return '$0';
+  if (amount > 0 && amount < 1) return `$${amount.toFixed(4)}`;
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
-    maximumFractionDigits: 0,
+    maximumFractionDigits: amount >= 1000 ? 0 : 2,
   }).format(amount);
 }
 
-function CopyButton({ value, inverted = false }: { value: string; inverted?: boolean }) {
+function formatCompactNumber(val: number): string {
+  if (!Number.isFinite(val)) return '0';
+  return new Intl.NumberFormat('en-US', {
+    notation: val >= 10_000 ? 'compact' : 'standard',
+    maximumFractionDigits: 2,
+  }).format(val);
+}
+
+function shortenAddr(addr: string): string {
+  if (addr.length <= 14) return addr;
+  return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+}
+
+function formatTimeAgo(iso: string | null): string {
+  if (!iso) return 'Recent';
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (diffSec < 60) return `${diffSec}s ago`;
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  return `${Math.floor(diffHr / 24)}d ago`;
+}
+
+function CopyButton({ value, label }: { value: string; label?: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -54,404 +82,838 @@ function CopyButton({ value, inverted = false }: { value: string; inverted?: boo
       type="button"
       onClick={handleCopy}
       title="Copy"
-      className={`inline-flex items-center justify-center p-1.5 rounded-lg border transition-colors ${
-        inverted
-          ? 'border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-white hover:border-zinc-500'
-          : 'border-zinc-200 bg-white/80 text-zinc-500 hover:text-[#09090B] hover:border-zinc-400'
-      }`}
+      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-zinc-200 bg-white/85 text-[11px] font-mono text-[#52525B] hover:text-[#09090B] hover:border-zinc-400 transition-colors shrink-0"
     >
-      {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+      {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+      {label && <span>{copied ? 'Copied' : label}</span>}
     </button>
   );
 }
 
-function TokenCard({ token }: { token: RuggedToken }) {
-  const [liveMeta, setLiveMeta] = useState<TokenLiveMeta | null>(null);
-  const links = getTokenExplorerLinks(token.chain, token.ca);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/v1/token-meta?ca=${encodeURIComponent(token.ca)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: TokenLiveMeta | null) => {
-        if (!cancelled && data) setLiveMeta(data);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [token.ca]);
-
-  const statusTone =
-    liveMeta?.statusBadge === 'Dead / $0 Liquidity'
-      ? 'bg-red-500/10 text-red-700 border-red-500/25'
-      : liveMeta?.statusBadge === 'Active Pool'
-        ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25'
-        : 'bg-zinc-100 text-zinc-600 border-zinc-200';
-
-  return (
-    <div className="rounded-xl border border-zinc-200/80 bg-white/75 p-4 space-y-3 shadow-xs">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-[#09090B]">{token.name}</span>
-            <span className="px-2 py-0.5 rounded-md bg-zinc-900 text-white font-mono text-[11px]">
-              {token.ticker}
-            </span>
-            <span className="px-2 py-0.5 rounded-md border border-zinc-200 bg-zinc-50 font-mono text-[11px] text-zinc-700">
-              {token.chain}
-            </span>
-            <span className="px-2 py-0.5 rounded-md border border-amber-500/30 bg-amber-50 text-amber-800 font-mono text-[11px]">
-              {token.rugType}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#52525B]">
-            <span className="break-all">{token.ca}</span>
-            <CopyButton value={token.ca} />
-          </div>
-        </div>
-
-        <div className="text-right space-y-1">
-          {typeof token.estimatedStolenUsd === 'number' && token.estimatedStolenUsd > 0 && (
-            <div className="font-mono text-sm font-semibold text-[#09090B]">
-              {formatUsd(token.estimatedStolenUsd)} <span className="text-[11px] font-normal text-[#52525B]">est. drained</span>
-            </div>
-          )}
-          {token.ruggedAt && (
-            <div className="font-mono text-[11px] text-[#52525B]">Rugged {token.ruggedAt}</div>
-          )}
-        </div>
-      </div>
-
-      {/* Live DexScreener On-Chain Status */}
-      {liveMeta && (
-        <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-zinc-200/70 text-[11px] font-mono">
-          <span className={`px-2 py-0.5 rounded-full border ${statusTone}`}>
-            {liveMeta.statusBadge}
-          </span>
-          {liveMeta.found ? (
-            <>
-              {liveMeta.liquidityUsd !== null && (
-                <span className="text-[#52525B]">Liq: {formatUsd(liveMeta.liquidityUsd)}</span>
-              )}
-              {liveMeta.marketCap !== null && (
-                <span className="text-[#52525B]">MC: {formatUsd(liveMeta.marketCap)}</span>
-              )}
-              {liveMeta.priceUsd && (
-                <span className="text-[#52525B]">Price: ${liveMeta.priceUsd}</span>
-              )}
-              {liveMeta.priceChange24h !== null && (
-                <span className={liveMeta.priceChange24h < 0 ? 'text-red-600' : 'text-emerald-600'}>
-                  24h: {liveMeta.priceChange24h > 0 ? '+' : ''}
-                  {liveMeta.priceChange24h.toFixed(1)}%
-                </span>
-              )}
-            </>
-          ) : (
-            <span className="text-[#52525B]">DexScreener: No live liquidity pool</span>
-          )}
-        </div>
-      )}
-
-      {/* One-Click Blockchain Links */}
-      <div className="flex flex-wrap items-center gap-1.5 pt-1">
-        {links.map((item) => (
-          <a
-            key={item.label}
-            href={item.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-zinc-50/90 text-[11px] font-mono text-[#09090B] hover:bg-zinc-900 hover:text-white hover:border-zinc-900 transition-colors"
-          >
-            <span>{item.label}</span>
-            <ExternalLink className="w-2.5 h-2.5" />
-          </a>
-        ))}
-        {token.txHash && (
-          <a
-            href={getTxExplorerUrl(token.chain as TokenChain, token.txHash)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-zinc-50/90 text-[11px] font-mono text-[#52525B] hover:text-[#09090B] hover:border-zinc-400 transition-colors"
-          >
-            <span>Rug TX</span>
-            <ExternalLink className="w-2.5 h-2.5" />
-          </a>
-        )}
-      </div>
-    </div>
-  );
-}
+type LeftTab = 'tokens' | 'wallets' | 'proofs';
+type SelectedTarget =
+  | { kind: 'token'; token: RuggedToken; index: number }
+  | { kind: 'wallet'; wallet: PublicScammerProfile['linkedWallets'][number]; index: number }
+  | null;
+type TxnWindowKey = 'm5' | 'h1' | 'h6' | 'h24';
 
 interface DossierViewProps {
   profile: PublicScammerProfile;
-  btcIntelList?: BtcLiveIntel[];
 }
 
-export function DossierView({ profile, btcIntelList = [] }: DossierViewProps) {
-  const verdict = getTrustStateMeta(profile.trustState);
-  const isBlack = profile.trustState === 'black';
+export function DossierView({ profile }: DossierViewProps) {
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const [leftTab, setLeftTab] = useState<LeftTab>(
+    profile.ruggedTokens.length > 0
+      ? 'tokens'
+      : profile.linkedWallets.length > 0
+        ? 'wallets'
+        : 'proofs'
+  );
 
-  const btcAddressMap = new Map<string, BtcAddressIntel>();
-  for (const item of btcIntelList) {
-    if (item.kind === 'address') {
-      btcAddressMap.set(item.address, item);
+  const [selected, setSelected] = useState<SelectedTarget>(() => {
+    if (profile.ruggedTokens[0]) {
+      return { kind: 'token', token: profile.ruggedTokens[0], index: 0 };
     }
-  }
+    if (profile.linkedWallets[0]) {
+      return { kind: 'wallet', wallet: profile.linkedWallets[0], index: 0 };
+    }
+    return null;
+  });
+
+  const [txnWindow, setTxnWindow] = useState<TxnWindowKey>('h24');
+  const [tokenIntel, setTokenIntel] = useState<TokenIntelResponse | null>(null);
+  const [walletIntel, setWalletIntel] = useState<WalletIntelResponse | null>(null);
+  const [loadingInspector, setLoadingInspector] = useState(false);
+
+  useEffect(() => {
+    if (!selected) return;
+    let cancelled = false;
+    setLoadingInspector(true);
+
+    if (selected.kind === 'token') {
+      setWalletIntel(null);
+      fetch(
+        `/api/v1/token-intel?ca=${encodeURIComponent(selected.token.ca)}&chain=${encodeURIComponent(selected.token.chain)}`
+      )
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: TokenIntelResponse | null) => {
+          if (!cancelled) {
+            setTokenIntel(data);
+            setLoadingInspector(false);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setLoadingInspector(false);
+        });
+    } else {
+      setTokenIntel(null);
+      fetch(
+        `/api/v1/wallet-intel?address=${encodeURIComponent(selected.wallet.address)}&chain=${encodeURIComponent(selected.wallet.chain)}`
+      )
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: WalletIntelResponse | null) => {
+          if (!cancelled) {
+            setWalletIntel(data);
+            setLoadingInspector(false);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setLoadingInspector(false);
+        });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selected]);
+
+  const activeWindowStats = tokenIntel?.txns[txnWindow] ?? { buys: 0, sells: 0 };
+  const totalWindowTxns = activeWindowStats.buys + activeWindowStats.sells;
+  const buyPct =
+    totalWindowTxns > 0 ? Math.round((activeWindowStats.buys / totalWindowTxns) * 100) : 50;
 
   return (
-    <div className="space-y-5">
-      {/* Verdict Header */}
-      <section className={`rounded-2xl p-6 transition-all ${verdict.bannerClass}`}>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <TrustBadge state={profile.trustState} />
-              <span className={`text-xs font-mono uppercase tracking-wider ${verdict.mutedClass}`}>
-                {verdict.sublabel} · {profile.severity}
-              </span>
-            </div>
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
+      {/* ZONE 1: Compact Fixed Top Strip */}
+      <section className="glass-card rounded-2xl px-4 py-3 shrink-0 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3 min-w-0">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-zinc-200 bg-white/80 text-xs font-mono text-[#52525B] hover:text-[#09090B] hover:border-zinc-400 transition-colors shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Directory</span>
+            </Link>
 
-            <div className="flex flex-wrap items-baseline gap-3">
-              <h1 className="text-2xl sm:text-3xl font-mono font-semibold tracking-tight">
-                @{profile.currentHandle}
-              </h1>
-              {profile.totalEstimatedStolenUsd > 0 && (
-                <span
-                  className={`px-3 py-1 rounded-full text-xs font-mono font-semibold ${
-                    isBlack
-                      ? 'bg-white/15 text-white border border-white/25'
-                      : 'bg-zinc-900 text-white'
-                  }`}
-                >
-                  Est. Stolen: {formatUsd(profile.totalEstimatedStolenUsd)}
-                </span>
-              )}
-            </div>
+            {/* X Avatar with crisp initials fallback */}
+            {!avatarFailed ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={`https://unavatar.io/x/${encodeURIComponent(profile.currentHandle)}`}
+                alt={`@${profile.currentHandle}`}
+                width={40}
+                height={40}
+                onError={() => setAvatarFailed(true)}
+                className="w-10 h-10 rounded-full border border-zinc-200 bg-white object-cover shrink-0 shadow-xs"
+              />
+            ) : (
+              <div className="w-10 h-10 rounded-full bg-[#09090B] text-white font-mono text-xs font-semibold flex items-center justify-center shrink-0">
+                {profile.currentHandle.slice(0, 2).toUpperCase()}
+              </div>
+            )}
 
-            <div className={`flex flex-wrap items-center gap-3 text-xs ${verdict.mutedClass}`}>
-              <span>
-                Permanent X ID:{' '}
-                <span className="font-mono font-medium">
-                  {profile.xUserId ?? 'Pending Lock'}
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-lg sm:text-xl font-mono font-semibold text-[#09090B] tracking-tight">
+                  @{profile.currentHandle}
+                </h1>
+                <TrustBadge state={profile.trustState} />
+                {profile.totalEstimatedStolenUsd > 0 && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#09090B] text-white font-mono text-[11px] font-medium">
+                    Est. Stolen: {formatUsd(profile.totalEstimatedStolenUsd)}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#52525B]">
+                <span className="font-mono">
+                  X ID: <strong className="text-[#09090B] font-medium">{profile.xUserId ?? 'Pending Lock'}</strong>
                 </span>
-              </span>
-              {profile.xUserId && <CopyButton value={profile.xUserId} inverted={isBlack} />}
-              <span className="opacity-40">·</span>
-              <span className="font-mono">
-                Updated {new Date(profile.updatedAt).toISOString().slice(0, 10)}
-              </span>
+                {profile.xUserId && <CopyButton value={profile.xUserId} />}
+              </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {profile.tags.map((tag) => (
               <span
                 key={tag}
-                className={`px-2.5 py-1 rounded-full border text-xs font-mono ${
-                  isBlack
-                    ? 'border-zinc-700 bg-zinc-900 text-zinc-200'
-                    : 'border-zinc-200 bg-white/80 text-zinc-700'
-                }`}
+                className="px-2.5 py-0.5 rounded-full border border-zinc-200 bg-white/80 text-[11px] font-mono text-[#09090B]"
               >
                 {tag}
               </span>
             ))}
           </div>
         </div>
-      </section>
 
-      {/* Handle History Timeline */}
-      <section className="glass-card rounded-2xl p-5">
-        <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#52525B] mb-3">
-          <History className="w-3.5 h-3.5" />
-          <span>Handle History Timeline ({profile.handleHistory.length})</span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Compact Horizontal Handle History Pills */}
+        <div className="pt-2 border-t border-zinc-200/70 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] font-mono">
+          <span className="text-[#52525B] uppercase tracking-wider shrink-0 mr-1">
+            Handles ({profile.handleHistory.length}):
+          </span>
           {profile.handleHistory.map((h, idx) => (
-            <div key={`${h}-${idx}`} className="flex items-center gap-2">
+            <div key={`${h}-${idx}`} className="flex items-center gap-1.5 shrink-0">
               <span
-                className={`px-3 py-1 rounded-full border font-mono text-xs ${
+                className={`px-2.5 py-0.5 rounded-full border ${
                   h === profile.currentHandle
-                    ? 'border-zinc-900 bg-zinc-900 text-white font-medium'
+                    ? 'border-[#09090B] bg-[#09090B] text-white font-medium'
                     : 'border-zinc-200 bg-white/80 text-[#52525B]'
                 }`}
               >
                 @{h}
               </span>
               {idx < profile.handleHistory.length - 1 && (
-                <ArrowRight className="w-3.5 h-3.5 text-zinc-400" />
+                <ArrowRight className="w-3 h-3 text-zinc-400" />
               )}
             </div>
           ))}
         </div>
       </section>
 
-      {/* Rugged Tokens & Contract Addresses */}
-      <section className="glass-card rounded-2xl p-5">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#52525B]">
-            <Coins className="w-3.5 h-3.5" />
-            <span>Rugged / Bundled Token CAs ({profile.ruggedTokens.length})</span>
+      {/* ZONES 2 & 3: Locked Fixed Bento Grid */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+        {/* LEFT COLUMN (~38-42% width): Tabbed Selector (Tokens | Wallets | Proofs) */}
+        <section className="lg:col-span-5 h-[480px] lg:h-full min-h-0 glass-card rounded-2xl flex flex-col overflow-hidden">
+          <div className="shrink-0 p-2.5 border-b border-zinc-200/75 bg-white/55 flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setLeftTab('tokens')}
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono transition-all ${
+                leftTab === 'tokens'
+                  ? 'bg-[#09090B] text-white shadow-xs'
+                  : 'text-[#52525B] hover:text-[#09090B] hover:bg-white/70'
+              }`}
+            >
+              <Coins className="w-3.5 h-3.5" />
+              <span>Tokens ({profile.ruggedTokens.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setLeftTab('wallets')}
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono transition-all ${
+                leftTab === 'wallets'
+                  ? 'bg-[#09090B] text-white shadow-xs'
+                  : 'text-[#52525B] hover:text-[#09090B] hover:bg-white/70'
+              }`}
+            >
+              <Wallet className="w-3.5 h-3.5" />
+              <span>Wallets ({profile.linkedWallets.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setLeftTab('proofs')}
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono transition-all ${
+                leftTab === 'proofs'
+                  ? 'bg-[#09090B] text-white shadow-xs'
+                  : 'text-[#52525B] hover:text-[#09090B] hover:bg-white/70'
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Proofs ({profile.reports.length})</span>
+            </button>
           </div>
-          <span className="text-[11px] font-mono text-zinc-400">Live DexScreener status</span>
-        </div>
 
-        {profile.ruggedTokens.length === 0 ? (
-          <p className="text-xs text-[#52525B]">No rugged token CAs recorded on this profile.</p>
-        ) : (
-          <div className="space-y-3">
-            {profile.ruggedTokens.map((token, idx) => (
-              <TokenCard key={`${token.chain}-${token.ca}-${idx}`} token={token} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Linked Wallets + Live BTC Telemetry */}
-      <section className="glass-card rounded-2xl p-5">
-        <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#52525B] mb-3">
-          <Wallet className="w-3.5 h-3.5" />
-          <span>Linked On-Chain Wallets ({profile.linkedWallets.length})</span>
-        </div>
-        {profile.linkedWallets.length === 0 ? (
-          <p className="text-xs text-[#52525B]">No linked on-chain addresses recorded yet.</p>
-        ) : (
-          <div className="space-y-2.5">
-            {profile.linkedWallets.map((wallet, idx) => {
-              const explorerUrl = getWalletExplorerUrl(wallet.chain as WalletChain, wallet.address);
-              const liveBtc = wallet.chain === 'BTC' ? btcAddressMap.get(wallet.address) : undefined;
-              const chainLabel =
-                wallet.chain === 'ROBINHOOD' ? 'Robinhood Explorer' : 'Explorer';
-              return (
-                <div
-                  key={`${wallet.chain}-${wallet.address}-${idx}`}
-                  className="rounded-xl border border-zinc-200/80 bg-white/80 p-3.5 flex flex-col gap-2"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2 min-w-0">
-                      <span className="px-2 py-0.5 rounded-md bg-zinc-900 text-white font-mono text-[11px]">
-                        {wallet.chain}
-                      </span>
-                      {wallet.label && (
-                        <span className="px-2 py-0.5 rounded-md border border-zinc-200 bg-zinc-50 text-[11px] font-mono text-zinc-700">
-                          {wallet.label}
-                        </span>
-                      )}
-                      {typeof wallet.estimatedStolenUsd === 'number' && wallet.estimatedStolenUsd > 0 && (
-                        <span className="px-2 py-0.5 rounded-md bg-zinc-100 text-[11px] font-mono text-[#09090B]">
-                          {formatUsd(wallet.estimatedStolenUsd)}
-                        </span>
-                      )}
-                      <span className="font-mono text-xs sm:text-sm text-[#09090B] break-all">
-                        {wallet.address}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <CopyButton value={wallet.address} />
-                      <a
-                        href={explorerUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-zinc-200 bg-white text-xs font-mono text-[#09090B] hover:bg-zinc-900 hover:text-white hover:border-zinc-900 transition-colors"
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2">
+            {leftTab === 'tokens' && (
+              <>
+                {profile.ruggedTokens.length === 0 ? (
+                  <p className="p-4 text-xs font-mono text-[#52525B] text-center">
+                    No rugged token CAs recorded.
+                  </p>
+                ) : (
+                  profile.ruggedTokens.map((token, idx) => {
+                    const isActive =
+                      selected?.kind === 'token' && selected.index === idx;
+                    return (
+                      <button
+                        key={`${token.chain}-${token.ca}-${idx}`}
+                        type="button"
+                        onClick={() => setSelected({ kind: 'token', token, index: idx })}
+                        className={`w-full text-left rounded-xl p-3 border transition-all space-y-1.5 ${
+                          isActive
+                            ? 'bg-white border-[#09090B] ring-1 ring-[#09090B] shadow-sm'
+                            : 'bg-white/65 border-zinc-200/80 hover:bg-white hover:border-zinc-400'
+                        }`}
                       >
-                        <span>{chainLabel}</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="font-semibold text-xs text-[#09090B] truncate">
+                              {token.name}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded bg-zinc-900 text-white font-mono text-[10px]">
+                              {token.ticker}
+                            </span>
+                          </div>
+                          <span className="px-1.5 py-0.5 rounded border border-zinc-200 bg-zinc-50 font-mono text-[10px] text-[#52525B] shrink-0">
+                            {token.chain}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                          <span className="text-[#52525B] truncate">{shortenAddr(token.ca)}</span>
+                          <span
+                            className={
+                              token.rugType === 'Live Reference Feed'
+                                ? 'text-emerald-700 font-medium'
+                                : 'text-amber-700'
+                            }
+                          >
+                            {token.rugType}
+                          </span>
+                        </div>
+
+                        {typeof token.estimatedStolenUsd === 'number' &&
+                          token.estimatedStolenUsd > 0 && (
+                            <div className="text-[11px] font-mono text-[#09090B]">
+                              Est. Drained: {formatUsd(token.estimatedStolenUsd)}
+                            </div>
+                          )}
+                      </button>
+                    );
+                  })
+                )}
+              </>
+            )}
+
+            {leftTab === 'wallets' && (
+              <>
+                {profile.linkedWallets.length === 0 ? (
+                  <p className="p-4 text-xs font-mono text-[#52525B] text-center">
+                    No linked wallets recorded.
+                  </p>
+                ) : (
+                  profile.linkedWallets.map((wallet, idx) => {
+                    const isActive =
+                      selected?.kind === 'wallet' && selected.index === idx;
+                    return (
+                      <button
+                        key={`${wallet.chain}-${wallet.address}-${idx}`}
+                        type="button"
+                        onClick={() => setSelected({ kind: 'wallet', wallet, index: idx })}
+                        className={`w-full text-left rounded-xl p-3 border transition-all space-y-1.5 ${
+                          isActive
+                            ? 'bg-white border-[#09090B] ring-1 ring-[#09090B] shadow-sm'
+                            : 'bg-white/65 border-zinc-200/80 hover:bg-white hover:border-zinc-400'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5">
+                            <span className="px-2 py-0.5 rounded bg-zinc-900 text-white font-mono text-[10px]">
+                              {wallet.chain}
+                            </span>
+                            {wallet.label && (
+                              <span className="px-2 py-0.5 rounded border border-zinc-200 bg-zinc-50 font-mono text-[10px] text-[#09090B]">
+                                {wallet.label}
+                              </span>
+                            )}
+                          </div>
+                          {typeof wallet.estimatedStolenUsd === 'number' &&
+                            wallet.estimatedStolenUsd > 0 && (
+                              <span className="font-mono text-[11px] font-semibold text-[#09090B]">
+                                {formatUsd(wallet.estimatedStolenUsd)}
+                              </span>
+                            )}
+                        </div>
+                        <p className="font-mono text-xs text-[#52525B] break-all">
+                          {wallet.address}
+                        </p>
+                      </button>
+                    );
+                  })
+                )}
+              </>
+            )}
+
+            {leftTab === 'proofs' && (
+              <>
+                {profile.reports.length === 0 ? (
+                  <p className="p-4 text-xs font-mono text-[#52525B] text-center">
+                    No approved incident reports attached yet.
+                  </p>
+                ) : (
+                  profile.reports.map((rep) => {
+                    const txLink = rep.txidOrCa ? getTxOrCaExplorerUrl(rep.txidOrCa) : null;
+                    const safeArchive = rep.archiveUrl
+                      ? parseSafeArchiveUrl(rep.archiveUrl)
+                      : null;
+                    return (
+                      <article
+                        key={rep.id}
+                        className="rounded-xl border border-zinc-200/80 bg-white/80 p-3.5 space-y-2"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-mono">
+                          <span className="px-2 py-0.5 rounded-full border border-zinc-200 bg-zinc-50 text-[#09090B]">
+                            {rep.scamType}
+                          </span>
+                          <span className="text-[#52525B]">
+                            {new Date(rep.createdAt).toISOString().slice(0, 10)}
+                          </span>
+                        </div>
+
+                        <p className="text-xs text-zinc-800 leading-relaxed whitespace-pre-wrap">
+                          {rep.description}
+                        </p>
+
+                        {(rep.txidOrCa || safeArchive) && (
+                          <div className="flex flex-wrap gap-2.5 text-[11px] font-mono">
+                            {rep.txidOrCa && txLink && (
+                              <a
+                                href={txLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[#52525B] hover:text-[#09090B] underline"
+                              >
+                                <span>{shortenAddr(rep.txidOrCa)}</span>
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </a>
+                            )}
+                            {safeArchive && (
+                              <a
+                                href={safeArchive.toString()}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-[#52525B] hover:text-[#09090B] underline"
+                              >
+                                <span>Archive</span>
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </a>
+                            )}
+                          </div>
+                        )}
+
+                        <ProofLightbox images={rep.proofImages} />
+                      </article>
+                    );
+                  })
+                )}
+              </>
+            )}
+          </div>
+        </section>
+
+        {/* RIGHT COLUMN (~58-62% width): Live On-Chain Inspector Panel */}
+        <section className="lg:col-span-7 h-[580px] lg:h-full min-h-0 glass-card rounded-2xl flex flex-col overflow-hidden">
+          {!selected ? (
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-xs font-mono text-[#52525B] gap-2">
+              <Activity className="w-5 h-5 text-zinc-400" />
+              <span>Select a Token CA or Wallet from the left panel to inspect live on-chain telemetry.</span>
+            </div>
+          ) : selected.kind === 'token' ? (
+            <>
+              {/* Token Inspector Header */}
+              <div className="shrink-0 px-4 py-3 border-b border-zinc-200/75 bg-white/60 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <span className="text-sm font-semibold text-[#09090B]">
+                      {selected.token.name}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-[#09090B] text-white font-mono text-[11px]">
+                      {selected.token.ticker}
+                    </span>
+                    <span className="px-2 py-0.5 rounded border border-zinc-200 bg-white font-mono text-[11px] text-[#52525B]">
+                      {selected.token.chain}
+                    </span>
+                    {tokenIntel?.isDemoFallback && (
+                      <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-800 font-mono text-[10px]">
+                        Simulated Demo Feed
+                      </span>
+                    )}
                   </div>
 
-                  {liveBtc && (
-                    <div className="pt-2 border-t border-zinc-200/70 flex flex-wrap items-center gap-4 text-xs font-mono text-[#52525B]">
-                      <span>Confirmed: {formatSatsToBtc(liveBtc.confirmedBalanceSats)} BTC</span>
-                      <span>Txs: {liveBtc.txCount}</span>
-                      {liveBtc.hasUnconfirmedRbfRisk && (
-                        <span className="inline-flex items-center gap-1 text-amber-700 font-medium">
-                          <AlertTriangle className="w-3.5 h-3.5" />
-                          Unconfirmed Opt-In RBF Activity
-                        </span>
-                      )}
-                    </div>
+                  <div className="flex items-center gap-1.5">
+                    <CopyButton value={selected.token.ca} label="Copy CA" />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] text-[#52525B] break-all">
+                    {selected.token.ca}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {getTokenExplorerLinks(selected.token.chain, selected.token.ca).map((link) => (
+                    <a
+                      key={link.label}
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-zinc-200 bg-white/90 text-[11px] font-mono text-[#09090B] hover:bg-[#09090B] hover:text-white hover:border-[#09090B] transition-colors"
+                    >
+                      <span>{link.label}</span>
+                      <ExternalLink className="w-2.5 h-2.5" />
+                    </a>
+                  ))}
+                  {selected.token.txHash && (
+                    <a
+                      href={getTxExplorerUrl(selected.token.chain as TokenChain, selected.token.txHash)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-zinc-200 bg-white/90 text-[11px] font-mono text-[#52525B] hover:text-[#09090B]"
+                    >
+                      <span>Rug TX</span>
+                      <ExternalLink className="w-2.5 h-2.5" />
+                    </a>
                   )}
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+              </div>
 
-      {/* Verified Reports & Evidence */}
-      <section className="glass-card rounded-2xl p-5">
-        <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#52525B] mb-3">
-          <ShieldAlert className="w-3.5 h-3.5" />
-          <span>Verified Evidence Reports ({profile.reports.length})</span>
-        </div>
-        {profile.reports.length === 0 ? (
-          <p className="text-xs text-[#52525B]">No approved public incident reports attached yet.</p>
-        ) : (
-          <div className="space-y-3">
-            {profile.reports.map((rep) => {
-              const txLink = rep.txidOrCa ? getTxOrCaExplorerUrl(rep.txidOrCa) : null;
-              const safeArchive = rep.archiveUrl ? parseSafeArchiveUrl(rep.archiveUrl) : null;
-              return (
-                <article
-                  key={rep.id}
-                  className="rounded-xl border border-zinc-200/80 bg-white/80 p-4 space-y-2.5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full border border-zinc-200 bg-zinc-50 font-mono text-[#09090B]">
-                        {rep.scamType}
-                      </span>
-                      <span className="font-mono text-[#52525B]">
-                        reported @{rep.submittedHandle}
-                      </span>
+              {/* Token Inspector Body (Internal Scroll) */}
+              <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
+                {loadingInspector && !tokenIntel ? (
+                  <div className="py-16 flex items-center justify-center gap-2 text-xs font-mono text-[#52525B]">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Fetching live DexScreener, GeckoTerminal swaps &amp; RugCheck...</span>
+                  </div>
+                ) : tokenIntel ? (
+                  <>
+                    {/* Live Metrics Row */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      <div className="rounded-xl border border-zinc-200/80 bg-white/80 p-3">
+                        <div className="text-[10px] font-mono uppercase text-[#52525B]">Price</div>
+                        <div className="text-sm font-mono font-semibold text-[#09090B] mt-0.5 truncate">
+                          {tokenIntel.priceUsd ? `$${tokenIntel.priceUsd}` : '—'}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-zinc-200/80 bg-white/80 p-3">
+                        <div className="text-[10px] font-mono uppercase text-[#52525B]">Liquidity</div>
+                        <div className="text-sm font-mono font-semibold text-[#09090B] mt-0.5">
+                          {formatUsd(tokenIntel.liquidityUsd)}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-zinc-200/80 bg-white/80 p-3">
+                        <div className="text-[10px] font-mono uppercase text-[#52525B]">Market Cap</div>
+                        <div className="text-sm font-mono font-semibold text-[#09090B] mt-0.5">
+                          {formatUsd(tokenIntel.marketCap ?? tokenIntel.fdv)}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-zinc-200/80 bg-white/80 p-3">
+                        <div className="text-[10px] font-mono uppercase text-[#52525B]">24h Change</div>
+                        <div
+                          className={`text-sm font-mono font-semibold mt-0.5 ${
+                            (tokenIntel.priceChange24h ?? 0) < 0
+                              ? 'text-rose-600'
+                              : 'text-emerald-600'
+                          }`}
+                        >
+                          {tokenIntel.priceChange24h !== null
+                            ? `${tokenIntel.priceChange24h > 0 ? '+' : ''}${tokenIntel.priceChange24h.toFixed(1)}%`
+                            : '—'}
+                        </div>
+                      </div>
                     </div>
-                    <span className="font-mono text-[#52525B]">
-                      {new Date(rep.createdAt).toISOString().replace('T', ' ').slice(0, 16)} UTC
+
+                    {/* Buy vs Sell Ratio Bar */}
+                    <div className="rounded-xl border border-zinc-200/80 bg-white/80 p-3.5 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                        <span className="text-[#52525B] uppercase">
+                          Buy vs. Sell Activity ({tokenIntel.dexId ?? selected.token.chain})
+                        </span>
+                        <div className="inline-flex gap-1">
+                          {(['m5', 'h1', 'h6', 'h24'] as TxnWindowKey[]).map((w) => (
+                            <button
+                              key={w}
+                              type="button"
+                              onClick={() => setTxnWindow(w)}
+                              className={`px-2 py-0.5 rounded-md uppercase transition-colors ${
+                                txnWindow === w
+                                  ? 'bg-[#09090B] text-white'
+                                  : 'bg-zinc-100 text-[#52525B] hover:text-[#09090B]'
+                              }`}
+                            >
+                              {w}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="h-2.5 w-full rounded-full overflow-hidden bg-rose-500/80 flex">
+                        <div
+                          className="h-full bg-emerald-500 transition-all"
+                          style={{ width: `${buyPct}%` }}
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs font-mono">
+                        <span className="text-emerald-700 font-medium">
+                          Buys: {activeWindowStats.buys.toLocaleString('en-US')} ({buyPct}%)
+                        </span>
+                        <span className="text-rose-700 font-medium">
+                          Sells: {activeWindowStats.sells.toLocaleString('en-US')} ({100 - buyPct}%)
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* RugCheck Risk Badge & Risks */}
+                    {tokenIntel.rugCheck && (
+                      <div className="rounded-xl border border-zinc-200/80 bg-white/80 p-3.5 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                          <span className="inline-flex items-center gap-1.5 font-medium text-[#09090B]">
+                            <ShieldAlert className="w-3.5 h-3.5" />
+                            <span>RugCheck Security Summary</span>
+                          </span>
+                          <div className="flex items-center gap-2">
+                            {tokenIntel.rugCheck.lpLockedPct !== null && (
+                              <span className="px-2 py-0.5 rounded bg-zinc-100 text-[#09090B] text-[11px]">
+                                LP Locked: {tokenIntel.rugCheck.lpLockedPct.toFixed(1)}%
+                              </span>
+                            )}
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                                tokenIntel.rugCheck.scoreNormalised >= 50
+                                  ? 'bg-rose-500/15 text-rose-700'
+                                  : tokenIntel.rugCheck.scoreNormalised >= 15
+                                    ? 'bg-amber-500/15 text-amber-800'
+                                    : 'bg-emerald-500/15 text-emerald-700'
+                              }`}
+                            >
+                              Risk Score: {tokenIntel.rugCheck.scoreNormalised}/100
+                            </span>
+                          </div>
+                        </div>
+
+                        {tokenIntel.rugCheck.risks.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {tokenIntel.rugCheck.risks.map((risk, rIdx) => (
+                              <span
+                                key={`${risk.name}-${rIdx}`}
+                                title={risk.description}
+                                className="px-2 py-0.5 rounded-md border border-zinc-200 bg-zinc-50 text-[11px] font-mono text-[#52525B]"
+                              >
+                                {risk.name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Live Recent Trades Table */}
+                    <div className="rounded-xl border border-zinc-200/80 bg-white/85 overflow-hidden">
+                      <div className="px-3.5 py-2.5 border-b border-zinc-200/75 flex items-center justify-between text-[11px] font-mono uppercase text-[#52525B]">
+                        <span>
+                          {tokenIntel.isDemoFallback
+                            ? 'Recent Trades (Simulated Demo Feed)'
+                            : 'Live Recent Swaps (GeckoTerminal)'}
+                        </span>
+                        <span>{tokenIntel.trades.length} shown</span>
+                      </div>
+
+                      {tokenIntel.trades.length === 0 ? (
+                        <div className="p-6 text-center text-xs font-mono text-[#52525B]">
+                          No recent trades indexed for this pool.
+                        </div>
+                      ) : (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left border-collapse text-xs font-mono">
+                            <thead>
+                              <tr className="border-b border-zinc-200/70 text-[10px] uppercase text-[#52525B] bg-zinc-50/70">
+                                <th className="py-2 px-3">Type</th>
+                                <th className="py-2 px-3">USD</th>
+                                <th className="py-2 px-3">Tokens</th>
+                                <th className="py-2 px-3">Maker</th>
+                                <th className="py-2 px-3 text-right">Time</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-zinc-200/60">
+                              {tokenIntel.trades.map((tr, tIdx) => {
+                                const makerHref =
+                                  selected.token.chain === 'SOL'
+                                    ? `https://solscan.io/account/${encodeURIComponent(tr.maker)}`
+                                    : getWalletExplorerUrl(selected.token.chain, tr.maker);
+                                return (
+                                  <tr
+                                    key={`${tr.txHash}-${tIdx}`}
+                                    className="hover:bg-zinc-50/80 transition-colors"
+                                  >
+                                    <td className="py-2 px-3">
+                                      <span
+                                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
+                                          tr.kind === 'buy'
+                                            ? 'bg-emerald-500/15 text-emerald-700'
+                                            : 'bg-rose-500/15 text-rose-700'
+                                        }`}
+                                      >
+                                        {tr.kind}
+                                      </span>
+                                    </td>
+                                    <td className="py-2 px-3 font-medium text-[#09090B]">
+                                      {formatUsd(tr.volumeUsd)}
+                                    </td>
+                                    <td className="py-2 px-3 text-[#52525B]">
+                                      {formatCompactNumber(tr.tokenAmount)}
+                                    </td>
+                                    <td className="py-2 px-3">
+                                      <a
+                                        href={makerHref}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 text-[#09090B] hover:underline"
+                                      >
+                                        <span>{shortenAddr(tr.maker)}</span>
+                                        <ExternalLink className="w-2.5 h-2.5 text-zinc-400" />
+                                      </a>
+                                    </td>
+                                    <td className="py-2 px-3 text-right text-[#52525B]">
+                                      {tokenIntel.isDemoFallback ? (
+                                        <span>{formatTimeAgo(tr.timestamp)}</span>
+                                      ) : (
+                                        <a
+                                          href={getTxExplorerUrl(selected.token.chain, tr.txHash)}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="inline-flex items-center gap-1 hover:text-[#09090B] hover:underline"
+                                        >
+                                          <span>{formatTimeAgo(tr.timestamp)}</span>
+                                          <ExternalLink className="w-2.5 h-2.5 text-zinc-400" />
+                                        </a>
+                                      )}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                ) : null}
+              </div>
+            </>
+          ) : (
+            /* WALLET INSPECTOR */
+            <>
+              <div className="shrink-0 px-4 py-3 border-b border-zinc-200/75 bg-white/60 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded bg-[#09090B] text-white font-mono text-[11px]">
+                      {selected.wallet.chain}
                     </span>
+                    {selected.wallet.label && (
+                      <span className="px-2.5 py-0.5 rounded border border-zinc-200 bg-white font-mono text-[11px] text-[#09090B]">
+                        {selected.wallet.label}
+                      </span>
+                    )}
+                    {typeof selected.wallet.estimatedStolenUsd === 'number' &&
+                      selected.wallet.estimatedStolenUsd > 0 && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-zinc-100 font-mono text-[11px] font-semibold text-[#09090B]">
+                          Est. Stolen: {formatUsd(selected.wallet.estimatedStolenUsd)}
+                        </span>
+                      )}
                   </div>
 
-                  <p className="text-sm text-zinc-800 leading-relaxed whitespace-pre-wrap">
-                    {rep.description}
-                  </p>
-
-                  {(rep.txidOrCa || safeArchive) && (
-                    <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-mono">
-                      {rep.txidOrCa && txLink && (
-                        <a
-                          href={txLink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[#52525B] hover:text-[#09090B] underline underline-offset-4 break-all"
-                        >
-                          <span>TX / CA: {rep.txidOrCa}</span>
-                          <ExternalLink className="w-3 h-3 shrink-0" />
-                        </a>
+                  <div className="flex items-center gap-1.5">
+                    <CopyButton value={selected.wallet.address} label="Copy" />
+                    <a
+                      href={getWalletExplorerUrl(
+                        selected.wallet.chain as WalletChain,
+                        selected.wallet.address
                       )}
-                      {safeArchive && (
-                        <a
-                          href={safeArchive.toString()}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[#52525B] hover:text-[#09090B] underline underline-offset-4"
-                        >
-                          <span>Archive ({safeArchive.hostname.replace(/^www\./, '')})</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-white text-[11px] font-mono text-[#09090B] hover:bg-[#09090B] hover:text-white transition-colors"
+                    >
+                      <span>Explorer</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                </div>
+
+                <div className="font-mono text-xs text-[#52525B] break-all">
+                  {selected.wallet.address}
+                </div>
+              </div>
+
+              <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
+                {loadingInspector && !walletIntel ? (
+                  <div className="py-16 flex items-center justify-center gap-2 text-xs font-mono text-[#52525B]">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Loading live wallet transactions...</span>
+                  </div>
+                ) : walletIntel ? (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div className="rounded-xl border border-zinc-200/80 bg-white/80 p-3">
+                        <div className="text-[10px] font-mono uppercase text-[#52525B]">Source</div>
+                        <div className="text-xs font-mono font-semibold text-[#09090B] mt-1">
+                          {walletIntel.source}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-zinc-200/80 bg-white/80 p-3">
+                        <div className="text-[10px] font-mono uppercase text-[#52525B]">Balance</div>
+                        <div className="text-xs font-mono font-semibold text-[#09090B] mt-1">
+                          {walletIntel.balanceLabel ?? 'Check Explorer'}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-zinc-200/80 bg-white/80 p-3">
+                        <div className="text-[10px] font-mono uppercase text-[#52525B]">Activity</div>
+                        <div className="text-xs font-mono font-semibold text-[#09090B] mt-1">
+                          {walletIntel.txCountLabel ?? `${walletIntel.transactions.length} txs`}
+                        </div>
+                      </div>
+                    </div>
+
+                    {walletIntel.rbfWarning && (
+                      <div className="rounded-xl border border-amber-400/50 bg-amber-50/90 px-3.5 py-2.5 flex items-center gap-2 text-xs font-mono text-amber-900">
+                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                        <span>Unconfirmed Replace-By-Fee (RBF) activity detected on this BTC wallet.</span>
+                      </div>
+                    )}
+
+                    <div className="rounded-xl border border-zinc-200/80 bg-white/85 overflow-hidden">
+                      <div className="px-3.5 py-2.5 border-b border-zinc-200/75 flex items-center justify-between text-[11px] font-mono uppercase text-[#52525B]">
+                        <span>Recent Wallet Transactions</span>
+                        <span>{walletIntel.transactions.length} shown</span>
+                      </div>
+
+                      {walletIntel.transactions.length === 0 ? (
+                        <div className="p-6 text-center text-xs font-mono text-[#52525B]">
+                          No recent transactions returned by public RPC; use Explorer link above.
+                        </div>
+                      ) : (
+                        <div className="divide-y divide-zinc-200/60">
+                          {walletIntel.transactions.map((tx, idx) => (
+                            <div
+                              key={`${tx.hash}-${idx}`}
+                              className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono hover:bg-zinc-50/80"
+                            >
+                              <div className="space-y-0.5 min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span className="px-2 py-0.5 rounded bg-zinc-900 text-white text-[10px]">
+                                    {tx.type}
+                                  </span>
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] ${
+                                      tx.status === 'Confirmed'
+                                        ? 'bg-emerald-500/15 text-emerald-700'
+                                        : tx.status === 'Pending'
+                                          ? 'bg-amber-500/15 text-amber-800'
+                                          : 'bg-rose-500/15 text-rose-700'
+                                    }`}
+                                  >
+                                    {tx.status}
+                                  </span>
+                                </div>
+                                <div className="text-[#52525B] truncate">{tx.amountLabel}</div>
+                              </div>
+
+                              <div className="flex items-center gap-3 shrink-0 text-[#52525B]">
+                                {tx.timestamp && <span>{formatTimeAgo(tx.timestamp)}</span>}
+                                <a
+                                  href={tx.explorerUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-[#09090B] hover:underline"
+                                >
+                                  <span>{shortenAddr(tx.hash)}</span>
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       )}
                     </div>
-                  )}
-
-                  <ProofLightbox images={rep.proofImages} />
-                </article>
-              );
-            })}
-          </div>
-        )}
-      </section>
+                  </>
+                ) : null}
+              </div>
+            </>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

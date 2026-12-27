@@ -39,3 +39,12 @@ body {
   background-color: rgba(9, 9, 11, 0.12);
   color: #09090b;
 }
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

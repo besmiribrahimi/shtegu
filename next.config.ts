@@ -6,7 +6,7 @@ const cspDirectives = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://unavatar.io https://*.unavatar.io https://*.twimg.com",
   "font-src 'self'",
   "connect-src 'self' https://challenges.cloudflare.com",
   'frame-src https://challenges.cloudflare.com',
