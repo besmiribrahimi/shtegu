@@ -200,7 +200,7 @@ export async function POST(req: NextRequest) {
       description: parsed.data.description,
       txidOrCa: parsed.data.txidOrCa,
       archiveUrl: parsed.data.archiveUrl,
-      proofFilenames: processedImages.map((img) => img.filename),
+      proofImages: processedImages,
     });
 
     return NextResponse.json(
