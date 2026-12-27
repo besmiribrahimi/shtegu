@@ -253,6 +253,8 @@ export async function POST(req: NextRequest) {
       description: parsed.data.description,
       txidOrCa: fallbackTxidOrCa,
       archiveUrl: parsed.data.archiveUrl,
+      submittedWallets: parsed.data.submittedWallets,
+      submittedTokens: parsed.data.submittedTokens,
       proofImages: processedImages,
     });
 

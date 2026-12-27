@@ -1,5 +1,6 @@
 import sharp from 'sharp';
-import { getSiteConfig } from './constants';
+import { db, auditLogs } from '@/db';
+import { getSiteConfig, type LinkedWallet, type RuggedToken } from './constants';
 import type { ProcessedProofImage } from './images';
 
 function escapeHtml(value: string): string {
@@ -11,6 +12,49 @@ function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;');
 }
 
+function cleanEnvValue(raw: string | undefined): string {
+  return (raw ?? '')
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '')
+    .trim();
+}
+
+/**
+ * Ensures any RFC 5322 display name containing dots (e.g. "shtegu.app <...>")
+ * is safely quoted so strict SMTP/API validators never return 422.
+ */
+function normalizeFromAddress(rawFrom: string, fallbackSiteName: string): string {
+  const defaultDisplay = fallbackSiteName.includes('.')
+    ? `"${fallbackSiteName.replaceAll('"', '')}"`
+    : fallbackSiteName;
+  const candidate = rawFrom || `${defaultDisplay} <alerts@shtegu.app>`;
+  const match = candidate.match(/^([^<>]+)<([^<>@\s]+@[^<>@\s]+)>$/);
+  if (!match) return candidate;
+  const display = match[1]!.trim();
+  const addr = match[2]!.trim();
+  if (display && !display.startsWith('"') && /[.@]/.test(display)) {
+    return `"${display.replaceAll('"', '')}" <${addr}>`;
+  }
+  return display ? `${display} <${addr}>` : addr;
+}
+
+async function recordAlertAudit(
+  reportId: string,
+  action: 'REPORT_ALERT_SENT' | 'REPORT_ALERT_FAILED' | 'REPORT_ALERT_SKIPPED',
+  details: Record<string, unknown>
+): Promise<void> {
+  try {
+    await db.insert(auditLogs).values({
+      actor: 'notify:resend',
+      action,
+      targetId: reportId,
+      details,
+    });
+  } catch (err) {
+    console.error('[resend] Failed to write alert audit log:', err);
+  }
+}
+
 export interface ReportAlertPayload {
   reportId: string;
   scammerId: string;
@@ -19,6 +63,8 @@ export interface ReportAlertPayload {
   description: string;
   txidOrCa: string | null;
   archiveUrl: string | null;
+  submittedWallets?: LinkedWallet[];
+  submittedTokens?: RuggedToken[];
   proofImages: ProcessedProofImage[];
 }
 
@@ -63,21 +109,38 @@ async function buildEmailAttachments(images: ProcessedProofImage[]): Promise<Res
 
 /**
  * Sends a moderation alert email via Resend HTTP API when RESEND_API_KEY and ALERT_EMAIL_TO
- * are configured, attaching submitted proof screenshots inline.
+ * are configured, attaching submitted proof screenshots inline and recording safe audit status.
  */
 export async function sendReportSubmittedAlert(payload: ReportAlertPayload): Promise<void> {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const toEmail = process.env.ALERT_EMAIL_TO?.trim();
-  if (!apiKey || !toEmail) return;
+  const apiKey = cleanEnvValue(process.env.RESEND_API_KEY);
+  const toRaw = cleanEnvValue(process.env.ALERT_EMAIL_TO);
+  const toList = toRaw
+    .split(',')
+    .map((e) => e.trim())
+    .filter(Boolean);
+
+  if (!apiKey || toList.length === 0) {
+    await recordAlertAudit(payload.reportId, 'REPORT_ALERT_SKIPPED', {
+      reason: 'missing_env',
+      hasApiKey: Boolean(apiKey),
+      hasAlertEmailTo: toList.length > 0,
+    });
+    return;
+  }
 
   const site = getSiteConfig();
-  const fromEmail =
-    process.env.RESEND_FROM_EMAIL?.trim() || `${site.siteName} <alerts@shtegu.app>`;
+  const fromEmail = normalizeFromAddress(
+    cleanEnvValue(process.env.RESEND_FROM_EMAIL),
+    site.siteName
+  );
+  const fromDomain = fromEmail.match(/@([^>\s]+)/)?.[1]?.toLowerCase() ?? 'unknown';
   const proofUrls = payload.proofImages.map(
     (img) => `${site.siteUrl}/api/uploads/${encodeURIComponent(img.filename)}`
   );
 
   const attachments = await buildEmailAttachments(payload.proofImages);
+  const wallets = payload.submittedWallets ?? [];
+  const tokens = payload.submittedTokens ?? [];
 
   const subject = `[${site.siteName}] New Pending Report: @${payload.submittedHandle} (${payload.scamType})`;
 
@@ -90,6 +153,8 @@ export async function sendReportSubmittedAlert(payload: ReportAlertPayload): Pro
     `Report ID: ${payload.reportId}`,
     payload.txidOrCa ? `TXID / CA: ${payload.txidOrCa}` : null,
     payload.archiveUrl ? `Archive URL: ${payload.archiveUrl}` : null,
+    ...wallets.map((w) => `Wallet (${w.chain}): ${w.address}${w.label ? ` [${w.label}]` : ''}`),
+    ...tokens.map((t) => `Token (${t.chain}): ${t.name} (${t.ticker}) - ${t.ca}`),
     ...(proofUrls.length > 0 ? ['Proof URLs:', ...proofUrls] : ['Proof URLs: none']),
     '',
     'Evidence Summary:',
@@ -130,6 +195,8 @@ export async function sendReportSubmittedAlert(payload: ReportAlertPayload): Pro
         <li>Report ID: ${escapeHtml(payload.reportId)}</li>
         ${payload.txidOrCa ? `<li>TXID / CA: ${escapeHtml(payload.txidOrCa)}</li>` : ''}
         ${payload.archiveUrl ? `<li>Archive URL: ${escapeHtml(payload.archiveUrl)}</li>` : ''}
+        ${wallets.map((w) => `<li>Wallet (${escapeHtml(w.chain)}): ${escapeHtml(w.address)}</li>`).join('')}
+        ${tokens.map((t) => `<li>Token (${escapeHtml(t.chain)}): ${escapeHtml(t.name)} (${escapeHtml(t.ticker)}) · ${escapeHtml(t.ca)}</li>`).join('')}
       </ul>
       ${inlineImagesHtml}
       ${proofLinksHtml}
@@ -148,20 +215,44 @@ export async function sendReportSubmittedAlert(payload: ReportAlertPayload): Pro
       },
       body: JSON.stringify({
         from: fromEmail,
-        to: toEmail.split(',').map((e) => e.trim()).filter(Boolean),
+        to: toList,
         subject,
         text: textLines,
         html,
         ...(attachments.length > 0 ? { attachments } : {}),
       }),
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(12000),
     });
 
     if (!res.ok) {
       const detail = await res.text().catch(() => '');
       console.error('[resend] Failed to send report alert:', res.status, detail.slice(0, 200));
+      await recordAlertAudit(payload.reportId, 'REPORT_ALERT_FAILED', {
+        httpStatus: res.status,
+        fromDomain,
+        recipientCount: toList.length,
+        attachmentCount: attachments.length,
+        detail: detail.slice(0, 200),
+      });
+      return;
     }
+
+    const resJson = (await res.json().catch(() => null)) as { id?: string } | null;
+    await recordAlertAudit(payload.reportId, 'REPORT_ALERT_SENT', {
+      httpStatus: res.status,
+      resendId: resJson?.id ?? null,
+      fromDomain,
+      recipientCount: toList.length,
+      attachmentCount: attachments.length,
+    });
   } catch (err) {
     console.error('[resend] Request error:', err);
+    await recordAlertAudit(payload.reportId, 'REPORT_ALERT_FAILED', {
+      httpStatus: 0,
+      fromDomain,
+      recipientCount: toList.length,
+      attachmentCount: attachments.length,
+      detail: err instanceof Error ? err.message.slice(0, 160) : 'network_error',
+    });
   }
 }
