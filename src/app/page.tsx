@@ -14,7 +14,12 @@ export default function HomePage() {
       <main className="flex-1 flex flex-col items-center justify-center py-12">
         <SearchTerminal />
       </main>
-      <MinimalFooter bmacUrl={site.bmacUrl} xHandle={site.xHandle} xUrl={site.xUrl} />
+      <MinimalFooter
+        solAddress={site.solDonationAddress}
+        bnbAddress={site.bnbDonationAddress}
+        xHandle={site.xHandle}
+        xUrl={site.xUrl}
+      />
     </div>
   );
 }

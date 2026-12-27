@@ -95,10 +95,12 @@ export function getSiteConfig() {
       .replace(/[^a-zA-Z0-9_]/g, '') || 'shtegu';
   const xHandle = `@${xHandleRaw}`;
   const xUrl = `https://x.com/${xHandleRaw}`;
-  const bmacUrl = sanitizeSafeUrl(
-    (process.env.FOOTER_BMAC_URL || 'https://buymeacoffee.com/shtegu').trim(),
-    'https://buymeacoffee.com/shtegu'
-  );
+  const solDonationAddress =
+    (process.env.FOOTER_SOL_ADDRESS || '9kSD5myCSWJxeAAekjmknoimmxfLTZqB5vHNLKAfZycJ').trim() ||
+    '9kSD5myCSWJxeAAekjmknoimmxfLTZqB5vHNLKAfZycJ';
+  const bnbDonationAddress =
+    (process.env.FOOTER_BNB_ADDRESS || '0xee8A14e76Fd4457b2A96A6b07A3B1db24B1B3834').trim() ||
+    '0xee8A14e76Fd4457b2A96A6b07A3B1db24B1B3834';
   const siteName = (process.env.SITE_NAME || 'shtegu.app').trim();
   const siteUrl = sanitizeSafeUrl(
     (process.env.SITE_URL || 'https://shtegu.app').trim(),
@@ -114,7 +116,8 @@ export function getSiteConfig() {
     siteUrl,
     xHandle,
     xUrl,
-    bmacUrl,
+    solDonationAddress,
+    bnbDonationAddress,
     turnstileSiteKey,
     turnstileEnabled,
   };

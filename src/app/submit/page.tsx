@@ -37,7 +37,12 @@ export default async function SubmitPage({
           turnstileSiteKey={site.turnstileSiteKey}
         />
       </main>
-      <MinimalFooter bmacUrl={site.bmacUrl} xHandle={site.xHandle} xUrl={site.xUrl} />
+      <MinimalFooter
+        solAddress={site.solDonationAddress}
+        bnbAddress={site.bnbDonationAddress}
+        xHandle={site.xHandle}
+        xUrl={site.xUrl}
+      />
     </div>
   );
 }

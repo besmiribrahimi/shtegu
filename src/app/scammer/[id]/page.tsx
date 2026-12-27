@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { DossierView } from '@/components/DossierView';
+import { MinimalFooter } from '@/components/MinimalFooter';
 import { Navbar } from '@/components/Navbar';
 import { getSiteConfig } from '@/lib/constants';
 import { getVerifiedDossierById } from '@/lib/lookup';
@@ -25,6 +26,12 @@ export default async function ScammerDossierPage({
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-6 pb-14">
         <DossierView profile={profile} />
       </main>
+      <MinimalFooter
+        solAddress={site.solDonationAddress}
+        bnbAddress={site.bnbDonationAddress}
+        xHandle={site.xHandle}
+        xUrl={site.xUrl}
+      />
     </div>
   );
 }
