@@ -26,6 +26,7 @@ const ALLOWED_ARCHIVE_HOSTS = new Set([
   'web.archive.org',
   'x.com',
   'twitter.com',
+  't.me',
   'mempool.space',
   'solscan.io',
   'etherscan.io',
