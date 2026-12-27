@@ -24,12 +24,6 @@ export function Navbar({ siteName }: NavbarProps) {
 
         <nav className="flex items-center gap-3">
           <Link
-            href="/"
-            className="px-3 py-1.5 rounded-full text-xs font-medium text-[#52525B] hover:text-[#09090B] hover:bg-zinc-900/5 transition-colors"
-          >
-            Directory
-          </Link>
-          <Link
             href="/submit"
             className="px-4 py-1.5 rounded-full bg-[#09090B] text-white text-xs font-medium hover:bg-zinc-800 shadow-xs transition-all"
           >

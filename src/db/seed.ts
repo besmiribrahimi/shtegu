@@ -60,8 +60,14 @@ interface SeedScammerInput {
 const SEED_DOSSIERS: SeedScammerInput[] = [
   {
     xUserId: '1492837465019283746',
-    currentHandle: 'test',
-    handleHistory: ['alpha_dev_sol', 'moonlaunch_labs', 'pump_vault_xyz', 'hoodchain_dev', 'test'],
+    currentHandle: 'ajcziedrie46944',
+    handleHistory: [
+      'alpha_dev_sol',
+      'moonlaunch_labs',
+      'pump_vault_xyz',
+      'hoodchain_dev',
+      'ajcziedrie46944',
+    ],
     tags: ['Rugger / Bundler', 'Drainer', 'Fake Dev'],
     linkedWallets: [
       {
@@ -144,7 +150,7 @@ const SEED_DOSSIERS: SeedScammerInput[] = [
           'Launched $NEBAI on Pump.fun using a 14-wallet Jito bundle funded from 5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1, capturing 71.4% of circulating supply in block 0 before dumping everything into organic buyers.',
         archiveUrl: 'https://archive.ph/example-nebai-bundle',
         txidOrCa: '4kN9xR2vM7qL3pZ8wT6yH1dF5sJ9bN3mV8pQ2xW4pump',
-        proofLabel: '@test · $NEBAI 14-Wallet Bundle Trace',
+        proofLabel: '@ajcziedrie46944 · $NEBAI 14-Wallet Bundle Trace',
         status: 'approved',
       },
       {
@@ -154,17 +160,17 @@ const SEED_DOSSIERS: SeedScammerInput[] = [
           'Rebranded handle from @pump_vault_xyz to @hoodchain_dev, deployed $HGV liquidity trap on Robinhood Chain, then drained paired collateral via 0x742d35Cc6634C0532925a3b844Bc454e4438f44e and routed proceeds to BTC.',
         archiveUrl: 'https://robinhoodchain.blockscout.com/address/0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
         txidOrCa: '0x8aB3c91D2e4F5678901234567890AbCdEf129901',
-        proofLabel: '@test · Robinhood Chain LP Pull',
+        proofLabel: '@ajcziedrie46944 · Robinhood Chain LP Pull',
         status: 'approved',
       },
       {
-        submittedHandle: 'test',
+        submittedHandle: 'ajcziedrie46944',
         scamType: 'Fake Dev',
         description:
-          'Rebranded a 4th time to @test after launching $ROBIN, deleted spaces and pinned fake audit screenshots before sweeping bundler wallets to bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh.',
+          'Rebranded a 4th time to @ajcziedrie46944 after launching $ROBIN, deleted spaces and pinned fake audit screenshots before sweeping bundler wallets to bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh.',
         archiveUrl: 'https://solscan.io/account/7xKp3vM9qR2nL8wZ4cT6yH1dF5sJ9bN3mV8pQ2xW4kL9',
         txidOrCa: 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh',
-        proofLabel: '@test · BTC Cashout Hop Graph',
+        proofLabel: '@ajcziedrie46944 · BTC Cashout Hop Graph',
         status: 'approved',
       },
     ],
@@ -270,10 +276,10 @@ const SEED_DOSSIERS: SeedScammerInput[] = [
 ];
 
 async function runSeed() {
-  console.log('[db:seed] Seeding flagship @test, watchlist (yellow), cleared (green), and pending dossiers...');
+  console.log('[db:seed] Seeding flagship @ajcziedrie46944, watchlist (yellow), cleared (green), and pending dossiers...');
 
   for (const item of SEED_DOSSIERS) {
-    // Refresh flagship @test or previously seeded xUserId records cleanly so upgrades apply immediately
+    // Refresh previously seeded xUserId records cleanly so upgrades apply immediately
     if (item.xUserId) {
       await db.delete(scammers).where(eq(scammers.xUserId, item.xUserId));
     } else {
