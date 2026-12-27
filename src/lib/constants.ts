@@ -27,13 +27,39 @@ export interface LinkedWallet {
   label?: string;
 }
 
+function sanitizeSafeUrl(raw: string, fallback: string): string {
+  try {
+    const parsed = new URL(raw);
+    if (
+      parsed.protocol === 'https:' ||
+      (parsed.protocol === 'http:' &&
+        (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1'))
+    ) {
+      return parsed.toString();
+    }
+  } catch {
+    // Fall back to safe default
+  }
+  return fallback;
+}
+
 export function getSiteConfig() {
-  const xHandleRaw = (process.env.FOOTER_X_HANDLE || '@shtegu').trim();
-  const xHandle = xHandleRaw.startsWith('@') ? xHandleRaw : `@${xHandleRaw}`;
-  const xUrl = `https://x.com/${xHandle.slice(1)}`;
-  const bmacUrl = (process.env.FOOTER_BMAC_URL || 'https://buymeacoffee.com/shtegu').trim();
+  const xHandleRaw =
+    (process.env.FOOTER_X_HANDLE || '@shtegu')
+      .trim()
+      .replace(/^@+/, '')
+      .replace(/[^a-zA-Z0-9_]/g, '') || 'shtegu';
+  const xHandle = `@${xHandleRaw}`;
+  const xUrl = `https://x.com/${xHandleRaw}`;
+  const bmacUrl = sanitizeSafeUrl(
+    (process.env.FOOTER_BMAC_URL || 'https://buymeacoffee.com/shtegu').trim(),
+    'https://buymeacoffee.com/shtegu'
+  );
   const siteName = (process.env.SITE_NAME || 'shtegu.app').trim();
-  const siteUrl = (process.env.SITE_URL || 'https://shtegu.app').trim().replace(/\/+$/, '');
+  const siteUrl = sanitizeSafeUrl(
+    (process.env.SITE_URL || 'https://shtegu.app').trim(),
+    'https://shtegu.app'
+  ).replace(/\/+$/, '');
   const turnstileSiteKey = (process.env.TURNSTILE_SITE_KEY || '').trim();
   const turnstileEnabled = Boolean(turnstileSiteKey && (process.env.TURNSTILE_SECRET_KEY || '').trim());
 

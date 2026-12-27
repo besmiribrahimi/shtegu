@@ -112,7 +112,7 @@ export async function sendReportSubmittedAlert(payload: ReportAlertPayload): Pro
 
   const proofLinksHtml =
     proofUrls.length > 0
-      ? `<p style="margin:0 0 8px; font-size:12px; color:#A1A1AA;">Direct proof links:</p><ul style="margin:0 0 16px; padding-left:18px; font-size:12px;">${proofUrls
+      ? `<p style="margin:0 0 8px; font-size:12px; color:#A1A1AA;">Public proof links (active after verification):</p><ul style="margin:0 0 16px; padding-left:18px; font-size:12px;">${proofUrls
           .map(
             (u) =>
               `<li><a href="${escapeHtml(u)}" style="color:#E4E4E7;">${escapeHtml(u)}</a></li>`

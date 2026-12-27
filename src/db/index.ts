@@ -14,10 +14,26 @@ export function getPool(): Pool {
       throw new Error('DATABASE_URL environment variable is not set.');
     }
 
+    const parsedPoolMax = Number(process.env.PG_POOL_MAX);
+    const maxConnections =
+      Number.isFinite(parsedPoolMax) && parsedPoolMax >= 1 && parsedPoolMax <= 50
+        ? Math.trunc(parsedPoolMax)
+        : process.env.VERCEL
+          ? 3
+          : 10;
+
+    const ssl =
+      process.env.PG_SSL === 'true'
+        ? {
+            rejectUnauthorized: process.env.PG_SSL_REJECT_UNAUTHORIZED !== 'false',
+            ...(process.env.PG_SSL_CA ? { ca: process.env.PG_SSL_CA } : {}),
+          }
+        : undefined;
+
     globalForPg.__pgPool = new Pool({
       connectionString,
-      ssl: process.env.PG_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
-      max: 15,
+      ssl,
+      max: maxConnections,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,
     });

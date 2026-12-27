@@ -15,6 +15,7 @@ import type { PublicScammerProfile } from '@/lib/lookup';
 import type { BtcAddressIntel, BtcLiveIntel } from '@/lib/btc';
 import { formatSatsToBtc } from '@/lib/btc';
 import { getTxOrCaExplorerUrl, getWalletExplorerUrl } from '@/lib/normalize';
+import { parseSafeArchiveUrl } from '@/lib/validation';
 import type { WalletChain } from '@/lib/constants';
 import { ProofLightbox } from './ProofLightbox';
 
@@ -206,6 +207,7 @@ export function DossierView({ profile, btcIntelList = [] }: DossierViewProps) {
           <div className="space-y-3">
             {profile.reports.map((rep) => {
               const txLink = rep.txidOrCa ? getTxOrCaExplorerUrl(rep.txidOrCa) : null;
+              const safeArchive = rep.archiveUrl ? parseSafeArchiveUrl(rep.archiveUrl) : null;
               return (
                 <article
                   key={rep.id}
@@ -229,7 +231,7 @@ export function DossierView({ profile, btcIntelList = [] }: DossierViewProps) {
                     {rep.description}
                   </p>
 
-                  {(rep.txidOrCa || rep.archiveUrl) && (
+                  {(rep.txidOrCa || safeArchive) && (
                     <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-mono">
                       {rep.txidOrCa && txLink && (
                         <a
@@ -242,14 +244,14 @@ export function DossierView({ profile, btcIntelList = [] }: DossierViewProps) {
                           <ExternalLink className="w-3 h-3 shrink-0" />
                         </a>
                       )}
-                      {rep.archiveUrl && (
+                      {safeArchive && (
                         <a
-                          href={rep.archiveUrl}
+                          href={safeArchive.toString()}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-zinc-400 hover:text-zinc-100 underline underline-offset-4"
                         >
-                          <span>Archive Proof</span>
+                          <span>Archive Proof ({safeArchive.hostname.replace(/^www\./, '')})</span>
                           <ExternalLink className="w-3 h-3" />
                         </a>
                       )}

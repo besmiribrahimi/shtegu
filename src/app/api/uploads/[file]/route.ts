@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { isValidUploadFilename, readSavedProofImage } from '@/lib/images';
+import { isValidUploadFilename, readPublicProofImage } from '@/lib/images';
 
 export const runtime = 'nodejs';
 
@@ -13,7 +13,7 @@ export async function GET(
     return NextResponse.json({ error: 'Invalid proof image filename.' }, { status: 400 });
   }
 
-  const buffer = await readSavedProofImage(file);
+  const buffer = await readPublicProofImage(file);
   if (!buffer) {
     return NextResponse.json({ error: 'Image not found.' }, { status: 404 });
   }
@@ -23,7 +23,8 @@ export async function GET(
     headers: {
       'Content-Type': 'image/webp',
       'X-Content-Type-Options': 'nosniff',
-      'Cache-Control': 'public, max-age=31536000, immutable',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
     },
   });
 }

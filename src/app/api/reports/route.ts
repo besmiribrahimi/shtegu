@@ -12,6 +12,7 @@ import {
   getClientIp,
   hashClientIp,
   rateLimitErrorResponse,
+  verifySameOrigin,
 } from '@/lib/rate-limit';
 import { verifyTurnstileToken } from '@/lib/turnstile';
 import { sendReportSubmittedAlert } from '@/lib/notify';
@@ -20,12 +21,28 @@ import { submitReportSchema } from '@/lib/validation';
 export const runtime = 'nodejs';
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
+const MAX_REQUEST_BYTES = 22 * 1024 * 1024; // 22 MB cap before multipart parsing
 
 export async function POST(req: NextRequest) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: 'Cross-site request blocked.' }, { status: 403 });
+  }
+
+  const contentLengthHeader = req.headers.get('content-length');
+  if (contentLengthHeader) {
+    const contentLength = Number(contentLengthHeader);
+    if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BYTES) {
+      return NextResponse.json(
+        { error: 'Submission payload exceeds maximum allowed size.' },
+        { status: 413 }
+      );
+    }
+  }
+
   const clientIp = getClientIp(req);
   const ipHash = hashClientIp(clientIp);
 
-  // Dual rate limit: in-memory sliding window + durable PostgreSQL 1h check
+  // Dual rate limit: in-memory sliding window + durable PostgreSQL 1h check (fail closed)
   const memRate = checkSlidingWindowRateLimit(`api:report:${ipHash}`, 5, ONE_HOUR_MS);
   if (!memRate.allowed) {
     return rateLimitErrorResponse(memRate.retryAfterSec);
@@ -42,6 +59,10 @@ export async function POST(req: NextRequest) {
     }
   } catch (err) {
     console.error('[api/reports] Rate query error:', err);
+    return NextResponse.json(
+      { error: 'Submissions are temporarily unavailable. Please try again shortly.' },
+      { status: 503 }
+    );
   }
 
   let formData: FormData;

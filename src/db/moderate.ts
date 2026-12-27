@@ -1,7 +1,8 @@
 import 'dotenv/config';
-import { and, desc, eq, ne } from 'drizzle-orm';
+import { and, desc, eq, ne, or, sql } from 'drizzle-orm';
 import { db, pool, auditLogs, reports, scammers } from './index';
-import type { LinkedWallet, ScamTag, Severity } from '@/lib/constants';
+import { SEVERITIES, type LinkedWallet, type ScamTag, type Severity } from '@/lib/constants';
+import { isValidUuid } from '@/lib/validation';
 
 function getFlag(args: string[], flag: string): string | undefined {
   const idx = args.indexOf(flag);
@@ -41,11 +42,23 @@ async function main() {
 
   if (cmd === 'list') {
     const statusArg = args[1] === 'verified' || args[1] === 'rejected' ? args[1] : 'pending';
+    const predicate =
+      statusArg === 'pending'
+        ? or(
+            eq(scammers.status, 'pending'),
+            sql`EXISTS (
+              SELECT 1 FROM ${reports}
+              WHERE ${reports.scammerId} = ${scammers.id}
+                AND ${reports.status} = 'pending'
+            )`
+          )
+        : eq(scammers.status, statusArg);
     const rows = await db
       .select()
       .from(scammers)
-      .where(eq(scammers.status, statusArg))
-      .orderBy(desc(scammers.updatedAt));
+      .where(predicate)
+      .orderBy(desc(scammers.updatedAt))
+      .limit(200);
 
     console.log(`\n[${statusArg.toUpperCase()}] (${rows.length} dossiers)`);
     for (const row of rows) {
@@ -72,12 +85,18 @@ async function main() {
 
   if (cmd === 'verify') {
     const id = args[1];
-    if (!id) throw new Error('Usage: npm run mod -- verify <scammerId> --xid <xUserId> [--severity critical|high|medium] [--actor <tag>]');
+    if (!id || !isValidUuid(id)) {
+      throw new Error('Usage: npm run mod -- verify <scammerUuid> --xid <xUserId> [--severity critical|high|medium] [--actor <tag>]');
+    }
     const xUserId = getFlag(args, '--xid') ?? null;
     if (xUserId && !/^\d{4,22}$/.test(xUserId)) {
       throw new Error('xUserId must be 4-22 digits.');
     }
-    const severityArg = getFlag(args, '--severity') as Severity | undefined;
+    const rawSeverity = getFlag(args, '--severity');
+    if (rawSeverity && !SEVERITIES.includes(rawSeverity as Severity)) {
+      throw new Error(`Invalid --severity "${rawSeverity}". Allowed: ${SEVERITIES.join(', ')}`);
+    }
+    const severityArg = rawSeverity as Severity | undefined;
 
     await db.transaction(async (tx) => {
       const [current] = await tx.select().from(scammers).where(eq(scammers.id, id)).limit(1);
@@ -104,7 +123,7 @@ async function main() {
           await tx
             .update(scammers)
             .set({
-              currentHandle: current.currentHandle,
+              currentHandle: conflict.status === 'verified' ? conflict.currentHandle : current.currentHandle,
               handleHistory: mergedHandles,
               tags: mergedTags,
               linkedWallets: mergedWallets,
@@ -154,7 +173,7 @@ async function main() {
 
   if (cmd === 'reject') {
     const id = args[1];
-    if (!id) throw new Error('Usage: npm run mod -- reject <scammerId> [--actor <tag>]');
+    if (!id || !isValidUuid(id)) throw new Error('Usage: npm run mod -- reject <scammerUuid> [--actor <tag>]');
     await db.transaction(async (tx) => {
       const [current] = await tx.select().from(scammers).where(eq(scammers.id, id)).limit(1);
       if (!current) throw new Error(`Dossier not found: ${id}`);
@@ -173,7 +192,7 @@ async function main() {
 
   if (cmd === 'delete') {
     const id = args[1];
-    if (!id) throw new Error('Usage: npm run mod -- delete <scammerId> [--actor <tag>]');
+    if (!id || !isValidUuid(id)) throw new Error('Usage: npm run mod -- delete <scammerUuid> [--actor <tag>]');
     await db.transaction(async (tx) => {
       const [current] = await tx.select().from(scammers).where(eq(scammers.id, id)).limit(1);
       if (!current) throw new Error(`Dossier not found: ${id}`);

@@ -1,7 +1,8 @@
-import { and, desc, eq, ilike, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { db, reports, scammers, type ReportRow, type ScammerRow } from '@/db';
 import { fetchBtcAddressIntel, fetchBtcTxIntel, type BtcLiveIntel } from '@/lib/btc';
 import { parseLookupQuery, type QueryKind } from '@/lib/normalize';
+import { isValidUuid } from '@/lib/validation';
 
 export interface PublicReportSummary {
   id: string;
@@ -91,23 +92,33 @@ async function findVerifiedByHandle(handle: string): Promise<ScammerRow | null> 
 }
 
 async function findVerifiedByWalletOrTx(normalizedValue: string): Promise<ScammerRow | null> {
-  const pattern = `%${normalizedValue}%`;
-  const candidates = await db
+  const exactWalletMatches = await db
     .select()
     .from(scammers)
-    .where(and(eq(scammers.status, 'verified'), sql`${scammers.linkedWallets}::text ILIKE ${pattern}`))
-    .limit(20);
+    .where(
+      and(
+        eq(scammers.status, 'verified'),
+        sql`EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements(${scammers.linkedWallets}) AS w
+          WHERE lower(w->>'address') = lower(${normalizedValue})
+        )`
+      )
+    )
+    .limit(1);
 
-  const exactMatch = candidates.find((row) =>
-    (row.linkedWallets ?? []).some((w) => w.address.toLowerCase() === normalizedValue.toLowerCase())
-  );
-  if (exactMatch) return exactMatch;
+  if (exactWalletMatches[0]) return exactWalletMatches[0];
 
-  // Fallback: match TXID or Contract Address stored in an approved report
+  // Fallback: exact case-insensitive match on TXID or Contract Address stored in an approved report
   const reportMatch = await db
     .select({ scammerId: reports.scammerId })
     .from(reports)
-    .where(and(eq(reports.status, 'approved'), ilike(reports.txidOrCa, normalizedValue)))
+    .where(
+      and(
+        eq(reports.status, 'approved'),
+        sql`lower(${reports.txidOrCa}) = lower(${normalizedValue})`
+      )
+    )
     .limit(1);
 
   if (reportMatch[0]) {
@@ -191,7 +202,7 @@ export async function getVerifiedDossierById(id: string): Promise<{
   profile: PublicScammerProfile | null;
   btcWalletIntel: BtcLiveIntel[];
 }> {
-  if (!/^[0-9a-fA-F-]{36}$/.test(id)) {
+  if (!isValidUuid(id)) {
     return { profile: null, btcWalletIntel: [] };
   }
 
