@@ -26,7 +26,9 @@ export function getPool(): Pool {
       process.env.PG_SSL === 'true'
         ? {
             rejectUnauthorized: process.env.PG_SSL_REJECT_UNAUTHORIZED !== 'false',
-            ...(process.env.PG_SSL_CA ? { ca: process.env.PG_SSL_CA } : {}),
+            ...(process.env.PG_SSL_CA
+              ? { ca: process.env.PG_SSL_CA.replace(/\\n/g, '\n') }
+              : {}),
           }
         : undefined;
 
