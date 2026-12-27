@@ -1,0 +1,100 @@
+import {
+  customType,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import type { LinkedWallet, ScamTag } from '@/lib/constants';
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType() {
+    return 'bytea';
+  },
+});
+
+export const scammerSeverityEnum = pgEnum('scammer_severity', ['critical', 'high', 'medium']);
+export const scammerStatusEnum = pgEnum('scammer_status', ['pending', 'verified', 'rejected']);
+export const reportStatusEnum = pgEnum('report_status', ['pending', 'approved', 'rejected']);
+
+export const scammers = pgTable(
+  'scammers',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    xUserId: text('x_user_id'),
+    currentHandle: text('current_handle').notNull(),
+    handleHistory: jsonb('handle_history').$type<string[]>().notNull().default([]),
+    tags: jsonb('tags').$type<ScamTag[]>().notNull().default([]),
+    linkedWallets: jsonb('linked_wallets').$type<LinkedWallet[]>().notNull().default([]),
+    severity: scammerSeverityEnum('severity').notNull().default('high'),
+    status: scammerStatusEnum('status').notNull().default('pending'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('idx_scammers_x_user_id').on(table.xUserId),
+    index('idx_scammers_current_handle').on(table.currentHandle),
+    index('idx_scammers_status').on(table.status),
+  ]
+);
+
+export const reports = pgTable(
+  'reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    scammerId: uuid('scammer_id')
+      .notNull()
+      .references(() => scammers.id, { onDelete: 'cascade' }),
+    submittedHandle: text('submitted_handle').notNull(),
+    scamType: text('scam_type').notNull(),
+    description: text('description').notNull(),
+    archiveUrl: text('archive_url'),
+    txidOrCa: text('txid_or_ca'),
+    proofImages: jsonb('proof_images').$type<string[]>().notNull().default([]),
+    reporterIpHash: text('reporter_ip_hash').notNull(),
+    status: reportStatusEnum('status').notNull().default('pending'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('idx_reports_scammer_id').on(table.scammerId),
+    index('idx_reports_status_ip').on(table.status, table.reporterIpHash, table.createdAt),
+  ]
+);
+
+export const proofFiles = pgTable(
+  'proof_files',
+  {
+    filename: text('filename').primaryKey(),
+    reportId: uuid('report_id')
+      .notNull()
+      .references(() => reports.id, { onDelete: 'cascade' }),
+    mimeType: text('mime_type').notNull().default('image/webp'),
+    byteSize: integer('byte_size').notNull(),
+    data: bytea('data').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('idx_proof_files_report_id').on(table.reportId)]
+);
+
+export const auditLogs = pgTable(
+  'audit_logs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    actor: text('actor').notNull().default('system'),
+    action: text('action').notNull(),
+    targetId: text('target_id'),
+    details: jsonb('details').$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index('idx_audit_logs_created').on(table.createdAt)]
+);
+
+export type ScammerRow = typeof scammers.$inferSelect;
+export type ReportRow = typeof reports.$inferSelect;
+export type ProofFileRow = typeof proofFiles.$inferSelect;
+export type AuditLogRow = typeof auditLogs.$inferSelect;

@@ -1,0 +1,223 @@
+import { and, desc, eq, ilike, sql } from 'drizzle-orm';
+import { db, reports, scammers, type ReportRow, type ScammerRow } from '@/db';
+import { fetchBtcAddressIntel, fetchBtcTxIntel, type BtcLiveIntel } from '@/lib/btc';
+import { parseLookupQuery, type QueryKind } from '@/lib/normalize';
+
+export interface PublicReportSummary {
+  id: string;
+  submittedHandle: string;
+  scamType: string;
+  description: string;
+  archiveUrl: string | null;
+  txidOrCa: string | null;
+  proofImages: string[];
+  status: string;
+  createdAt: string;
+}
+
+export interface PublicScammerProfile {
+  id: string;
+  xUserId: string | null;
+  currentHandle: string;
+  handleHistory: string[];
+  tags: string[];
+  linkedWallets: Array<{ chain: string; address: string; label?: string }>;
+  severity: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  reports: PublicReportSummary[];
+}
+
+export interface LookupResult {
+  valid: boolean;
+  found: boolean;
+  query: string;
+  normalizedQuery: string | null;
+  queryKind: QueryKind | null;
+  profile: PublicScammerProfile | null;
+  btcIntel: BtcLiveIntel | null;
+}
+
+function serializeReport(r: ReportRow): PublicReportSummary {
+  return {
+    id: r.id,
+    submittedHandle: r.submittedHandle,
+    scamType: r.scamType,
+    description: r.description,
+    archiveUrl: r.archiveUrl,
+    txidOrCa: r.txidOrCa,
+    proofImages: r.proofImages ?? [],
+    status: r.status,
+    createdAt: r.createdAt.toISOString(),
+  };
+}
+
+function serializeScammer(s: ScammerRow, approvedReports: ReportRow[]): PublicScammerProfile {
+  return {
+    id: s.id,
+    xUserId: s.xUserId,
+    currentHandle: s.currentHandle,
+    handleHistory: s.handleHistory ?? [],
+    tags: s.tags ?? [],
+    linkedWallets: s.linkedWallets ?? [],
+    severity: s.severity,
+    status: s.status,
+    createdAt: s.createdAt.toISOString(),
+    updatedAt: s.updatedAt.toISOString(),
+    reports: approvedReports.map(serializeReport),
+  };
+}
+
+async function findVerifiedByHandle(handle: string): Promise<ScammerRow | null> {
+  const byCurrent = await db
+    .select()
+    .from(scammers)
+    .where(and(eq(scammers.status, 'verified'), eq(scammers.currentHandle, handle)))
+    .limit(1);
+  if (byCurrent[0]) return byCurrent[0];
+
+  const byHistory = await db
+    .select()
+    .from(scammers)
+    .where(
+      and(
+        eq(scammers.status, 'verified'),
+        sql`${scammers.handleHistory} @> ${JSON.stringify([handle])}::jsonb`
+      )
+    )
+    .limit(1);
+  return byHistory[0] ?? null;
+}
+
+async function findVerifiedByWalletOrTx(normalizedValue: string): Promise<ScammerRow | null> {
+  const pattern = `%${normalizedValue}%`;
+  const candidates = await db
+    .select()
+    .from(scammers)
+    .where(and(eq(scammers.status, 'verified'), sql`${scammers.linkedWallets}::text ILIKE ${pattern}`))
+    .limit(20);
+
+  const exactMatch = candidates.find((row) =>
+    (row.linkedWallets ?? []).some((w) => w.address.toLowerCase() === normalizedValue.toLowerCase())
+  );
+  if (exactMatch) return exactMatch;
+
+  // Fallback: match TXID or Contract Address stored in an approved report
+  const reportMatch = await db
+    .select({ scammerId: reports.scammerId })
+    .from(reports)
+    .where(and(eq(reports.status, 'approved'), ilike(reports.txidOrCa, normalizedValue)))
+    .limit(1);
+
+  if (reportMatch[0]) {
+    const parent = await db
+      .select()
+      .from(scammers)
+      .where(and(eq(scammers.id, reportMatch[0].scammerId), eq(scammers.status, 'verified')))
+      .limit(1);
+    return parent[0] ?? null;
+  }
+
+  return null;
+}
+
+/**
+ * Resolves a search bar query against verified intelligence dossiers AND live BTC mempool signals.
+ */
+export async function lookupIntelligence(rawQuery: string): Promise<LookupResult> {
+  const parsed = parseLookupQuery(rawQuery);
+  if (!parsed) {
+    return {
+      valid: false,
+      found: false,
+      query: rawQuery,
+      normalizedQuery: null,
+      queryKind: null,
+      profile: null,
+      btcIntel: null,
+    };
+  }
+
+  const btcPromise: Promise<BtcLiveIntel | null> =
+    parsed.kind === 'btc_address'
+      ? fetchBtcAddressIntel(parsed.normalized)
+      : parsed.kind === 'btc_txid'
+        ? fetchBtcTxIntel(parsed.normalized)
+        : Promise.resolve(null);
+
+  let matchedScammer: ScammerRow | null = null;
+
+  if (parsed.kind === 'handle') {
+    matchedScammer = await findVerifiedByHandle(parsed.normalized);
+  } else if (parsed.kind === 'x_user_id') {
+    const rows = await db
+      .select()
+      .from(scammers)
+      .where(and(eq(scammers.status, 'verified'), eq(scammers.xUserId, parsed.normalized)))
+      .limit(1);
+    matchedScammer = rows[0] ?? null;
+  } else {
+    matchedScammer = await findVerifiedByWalletOrTx(parsed.normalized);
+  }
+
+  let profile: PublicScammerProfile | null = null;
+  if (matchedScammer) {
+    const approvedReports = await db
+      .select()
+      .from(reports)
+      .where(and(eq(reports.scammerId, matchedScammer.id), eq(reports.status, 'approved')))
+      .orderBy(desc(reports.createdAt));
+    profile = serializeScammer(matchedScammer, approvedReports);
+  }
+
+  const btcIntel = await btcPromise;
+
+  return {
+    valid: true,
+    found: profile !== null,
+    query: parsed.raw,
+    normalizedQuery: parsed.normalized,
+    queryKind: parsed.kind,
+    profile,
+    btcIntel,
+  };
+}
+
+/**
+ * Fetches a verified scammer dossier by UUID for `/scammer/[id]`.
+ */
+export async function getVerifiedDossierById(id: string): Promise<{
+  profile: PublicScammerProfile | null;
+  btcWalletIntel: BtcLiveIntel[];
+}> {
+  if (!/^[0-9a-fA-F-]{36}$/.test(id)) {
+    return { profile: null, btcWalletIntel: [] };
+  }
+
+  const rows = await db
+    .select()
+    .from(scammers)
+    .where(and(eq(scammers.id, id), eq(scammers.status, 'verified')))
+    .limit(1);
+
+  const scammer = rows[0];
+  if (!scammer) {
+    return { profile: null, btcWalletIntel: [] };
+  }
+
+  const approvedReports = await db
+    .select()
+    .from(reports)
+    .where(and(eq(reports.scammerId, scammer.id), eq(reports.status, 'approved')))
+    .orderBy(desc(reports.createdAt));
+
+  const btcWallets = (scammer.linkedWallets ?? []).filter((w) => w.chain === 'BTC').slice(0, 2);
+  const btcIntelResults = await Promise.all(btcWallets.map((w) => fetchBtcAddressIntel(w.address)));
+  const btcWalletIntel = btcIntelResults.filter((item): item is NonNullable<typeof item> => item !== null);
+
+  return {
+    profile: serializeScammer(scammer, approvedReports),
+    btcWalletIntel,
+  };
+}
