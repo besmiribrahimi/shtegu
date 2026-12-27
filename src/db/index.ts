@@ -22,15 +22,17 @@ export function getPool(): Pool {
           ? 3
           : 10;
 
-    const ssl =
-      process.env.PG_SSL === 'true'
-        ? {
-            rejectUnauthorized: process.env.PG_SSL_REJECT_UNAUTHORIZED !== 'false',
-            ...(process.env.PG_SSL_CA
-              ? { ca: process.env.PG_SSL_CA.replace(/\\n/g, '\n') }
-              : {}),
-          }
-        : undefined;
+    const pgSslEnabled = process.env.PG_SSL?.trim().toLowerCase() === 'true';
+    const pgSslRejectUnauthorized =
+      process.env.PG_SSL_REJECT_UNAUTHORIZED?.trim().toLowerCase() !== 'false';
+    const pgSslCa = process.env.PG_SSL_CA?.trim();
+
+    const ssl = pgSslEnabled
+      ? {
+          rejectUnauthorized: pgSslRejectUnauthorized,
+          ...(pgSslCa ? { ca: pgSslCa.replace(/\\n/g, '\n') } : {}),
+        }
+      : undefined;
 
     globalForPg.__pgPool = new Pool({
       connectionString,
