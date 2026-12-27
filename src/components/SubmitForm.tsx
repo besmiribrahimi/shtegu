@@ -2,8 +2,19 @@
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import Script from 'next/script';
-import { CheckCircle2, ImagePlus, Loader2, Trash2 } from 'lucide-react';
-import { SCAM_TAGS, type ScamTag } from '@/lib/constants';
+import { CheckCircle2, Coins, ImagePlus, Loader2, Plus, Trash2, Wallet, X } from 'lucide-react';
+import {
+  RUG_TYPES,
+  SCAM_TAGS,
+  TOKEN_CHAINS,
+  WALLET_CHAINS,
+  WALLET_ROLES,
+  type LinkedWallet,
+  type RuggedToken,
+  type ScamTag,
+  type TokenChain,
+  type WalletChain,
+} from '@/lib/constants';
 
 interface SubmitFormProps {
   initialHandle?: string;
@@ -24,7 +35,6 @@ declare global {
 }
 
 async function compressImageClient(file: File): Promise<File> {
-  // Keep small images untouched; downscale large screenshots to stay under Vercel's 4.5 MB request cap
   if (file.size <= 700 * 1024 || file.type === 'image/gif') {
     return file;
   }
@@ -65,6 +75,8 @@ export function SubmitForm({
   const [description, setDescription] = useState('');
   const [txidOrCa, setTxidOrCa] = useState('');
   const [archiveUrl, setArchiveUrl] = useState('');
+  const [wallets, setWallets] = useState<LinkedWallet[]>([]);
+  const [tokens, setTokens] = useState<RuggedToken[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [turnstileToken, setTurnstileToken] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -80,7 +92,7 @@ export function SubmitForm({
       if (window.turnstile && turnstileRef.current && !widgetIdRef.current) {
         widgetIdRef.current = window.turnstile.render(turnstileRef.current, {
           sitekey: turnstileSiteKey,
-          theme: 'dark',
+          theme: 'light',
           callback: (token) => setTurnstileToken(token),
         });
         clearInterval(interval);
@@ -88,6 +100,29 @@ export function SubmitForm({
     }, 250);
     return () => clearInterval(interval);
   }, [turnstileEnabled, turnstileSiteKey]);
+
+  const addWalletRow = () => {
+    setWallets((prev) => [
+      ...prev,
+      { chain: 'SOL', address: '', label: 'Dev Deployer', estimatedStolenUsd: undefined },
+    ]);
+  };
+
+  const addTokenRow = () => {
+    setTokens((prev) => [
+      ...prev,
+      {
+        name: '',
+        ticker: '$',
+        ca: '',
+        chain: 'SOL',
+        rugType: 'Pump.fun Bundler',
+        estimatedStolenUsd: undefined,
+        ruggedAt: '',
+        txHash: '',
+      },
+    ]);
+  };
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const incoming = Array.from(e.target.files ?? []);
@@ -123,6 +158,9 @@ export function SubmitForm({
       return;
     }
 
+    const cleanedWallets = wallets.filter((w) => w.address.trim().length > 0);
+    const cleanedTokens = tokens.filter((t) => t.ca.trim().length > 0 && t.name.trim().length > 0);
+
     setSubmitting(true);
     try {
       const formData = new FormData();
@@ -131,6 +169,12 @@ export function SubmitForm({
       formData.append('description', description);
       if (txidOrCa.trim()) formData.append('txidOrCa', txidOrCa.trim());
       if (archiveUrl.trim()) formData.append('archiveUrl', archiveUrl.trim());
+      if (cleanedWallets.length > 0) {
+        formData.append('submittedWallets', JSON.stringify(cleanedWallets));
+      }
+      if (cleanedTokens.length > 0) {
+        formData.append('submittedTokens', JSON.stringify(cleanedTokens));
+      }
       if (turnstileToken) formData.append('turnstileToken', turnstileToken);
       for (const file of files) {
         const optimized = await compressImageClient(file);
@@ -157,6 +201,8 @@ export function SubmitForm({
       setDescription('');
       setTxidOrCa('');
       setArchiveUrl('');
+      setWallets([]);
+      setTokens([]);
       setFiles([]);
     } catch {
       setError('Network error submitting report.');
@@ -167,22 +213,22 @@ export function SubmitForm({
 
   if (submittedRef) {
     return (
-      <div className="rounded-lg border border-[#F59E0B]/40 bg-[#111113] p-6 space-y-4">
-        <div className="flex items-center gap-2 text-[#10B981]">
+      <div className="glass-card rounded-2xl p-6 space-y-4">
+        <div className="flex items-center gap-2 text-emerald-700">
           <CheckCircle2 className="w-5 h-5" />
-          <h2 className="text-base font-medium">Report Queued for Review</h2>
+          <h2 className="text-base font-semibold">Report Queued for Review</h2>
         </div>
-        <p className="text-sm text-zinc-400 leading-relaxed">
-          All community submissions default to <span className="font-mono text-[#F59E0B]">pending</span>{' '}
-          until a moderator locks the permanent X User ID and verifies the on-chain evidence.
+        <p className="text-sm text-[#52525B] leading-relaxed">
+          All community submissions stay <span className="font-mono text-amber-700 font-medium">pending</span>{' '}
+          until a moderator locks the permanent X User ID, trust state, and on-chain links.
         </p>
-        <div className="rounded border border-[#27272A] bg-[#09090B] px-3 py-2 text-xs font-mono text-zinc-300">
+        <div className="rounded-xl border border-zinc-200 bg-white/80 px-3.5 py-2.5 text-xs font-mono text-[#09090B]">
           Reference ID: {submittedRef}
         </div>
         <button
           type="button"
           onClick={() => setSubmittedRef(null)}
-          className="px-3.5 py-2 rounded border border-[#27272A] bg-[#09090B] text-xs font-mono text-zinc-200 hover:border-zinc-500 transition-colors"
+          className="px-4 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-mono text-[#09090B] hover:border-zinc-400 transition-colors"
         >
           Submit another report
         </button>
@@ -191,7 +237,7 @@ export function SubmitForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-lg border border-[#27272A] bg-[#111113] p-6 space-y-5">
+    <form onSubmit={handleSubmit} className="glass-card rounded-2xl p-6 space-y-5">
       {turnstileEnabled && (
         <Script
           src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
@@ -200,99 +246,325 @@ export function SubmitForm({
       )}
 
       {error && (
-        <div className="rounded border border-[#EF4444]/40 bg-[#EF4444]/10 px-3.5 py-2.5 text-xs font-mono text-[#EF4444]">
+        <div className="rounded-xl border border-red-300 bg-red-50/90 px-4 py-3 text-xs font-mono text-red-700">
           {error}
         </div>
       )}
 
-      <div className="space-y-1.5">
-        <label className="block text-xs font-mono uppercase tracking-wider text-zinc-400">
-          Target X Handle or Profile URL *
-        </label>
-        <input
-          type="text"
-          required
-          value={handle}
-          onChange={(e) => setHandle(e.target.value)}
-          placeholder="@handle or https://x.com/handle"
-          className="w-full rounded-md border border-[#27272A] bg-[#09090B] px-3 py-2 text-sm font-mono text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-500"
-        />
-      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-1.5">
+          <label className="block text-xs font-mono uppercase tracking-wider text-[#52525B]">
+            Target X Handle or URL *
+          </label>
+          <input
+            type="text"
+            required
+            value={handle}
+            onChange={(e) => setHandle(e.target.value)}
+            placeholder="@handle or https://x.com/handle"
+            className="w-full rounded-xl border border-zinc-200 bg-white/85 px-3.5 py-2 text-sm font-mono text-[#09090B] placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400"
+          />
+        </div>
 
-      <div className="space-y-1.5">
-        <label className="block text-xs font-mono uppercase tracking-wider text-zinc-400">
-          Threat Classification *
-        </label>
-        <select
-          value={scamType}
-          onChange={(e) => setScamType(e.target.value as ScamTag)}
-          className="w-full rounded-md border border-[#27272A] bg-[#09090B] px-3 py-2 text-sm font-mono text-zinc-100 focus:outline-none focus:border-zinc-500"
-        >
-          {SCAM_TAGS.map((tag) => (
-            <option key={tag} value={tag}>
-              {tag}
-            </option>
-          ))}
-        </select>
+        <div className="space-y-1.5">
+          <label className="block text-xs font-mono uppercase tracking-wider text-[#52525B]">
+            Threat Classification *
+          </label>
+          <select
+            value={scamType}
+            onChange={(e) => setScamType(e.target.value as ScamTag)}
+            className="w-full rounded-xl border border-zinc-200 bg-white/85 px-3.5 py-2 text-sm font-mono text-[#09090B] focus:outline-none focus:border-zinc-400"
+          >
+            {SCAM_TAGS.map((tag) => (
+              <option key={tag} value={tag}>
+                {tag}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="block text-xs font-mono uppercase tracking-wider text-zinc-400">
+          <label className="block text-xs font-mono uppercase tracking-wider text-[#52525B]">
             Incident Breakdown *
           </label>
-          <span className="text-[11px] font-mono text-zinc-500">
+          <span className="text-[11px] font-mono text-[#52525B]">
             {description.trim().length}/20 min chars
           </span>
         </div>
         <textarea
           required
-          rows={5}
+          rows={4}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Document what happened, wallet interactions, bundle pattern, or impersonation vector..."
-          className="w-full rounded-md border border-[#27272A] bg-[#09090B] px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-500"
+          placeholder="Document what happened, bundler wallets, rugged token CAs, or drain links..."
+          className="w-full rounded-xl border border-zinc-200 bg-white/85 px-3.5 py-2.5 text-sm text-[#09090B] placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400"
         />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label className="block text-xs font-mono uppercase tracking-wider text-zinc-400">
-            Wallet / CA / TXID (Optional)
+          <label className="block text-xs font-mono uppercase tracking-wider text-[#52525B]">
+            Primary TXID / CA (Optional)
           </label>
           <input
             type="text"
             value={txidOrCa}
             onChange={(e) => setTxidOrCa(e.target.value)}
-            placeholder="BTC / SOL / EVM address or TXID"
-            className="w-full rounded-md border border-[#27272A] bg-[#09090B] px-3 py-2 text-xs font-mono text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-500"
+            placeholder="TX hash or token contract address"
+            className="w-full rounded-xl border border-zinc-200 bg-white/85 px-3.5 py-2 text-xs font-mono text-[#09090B] placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400"
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-mono uppercase tracking-wider text-zinc-400">
-            Archive Link (Optional)
+          <label className="block text-xs font-mono uppercase tracking-wider text-[#52525B]">
+            Archive / Explorer URL (Optional)
           </label>
           <input
             type="url"
             value={archiveUrl}
             onChange={(e) => setArchiveUrl(e.target.value)}
-            placeholder="https://archive.ph/..."
-            className="w-full rounded-md border border-[#27272A] bg-[#09090B] px-3 py-2 text-xs font-mono text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-500"
+            placeholder="https://pump.fun/coin/... or archive.ph"
+            className="w-full rounded-xl border border-zinc-200 bg-white/85 px-3.5 py-2 text-xs font-mono text-[#09090B] placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400"
           />
         </div>
       </div>
 
+      {/* Attach Wallets */}
+      <div className="rounded-xl border border-zinc-200/80 bg-white/60 p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase text-[#52525B]">
+            <Wallet className="w-3.5 h-3.5" />
+            <span>Wallets (SOL, BTC, ETH, BASE, ROBINHOOD)</span>
+          </span>
+          <button
+            type="button"
+            onClick={addWalletRow}
+            className="inline-flex items-center gap-1 text-xs font-mono text-[#09090B] hover:underline"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add wallet</span>
+          </button>
+        </div>
+
+        {wallets.map((w, idx) => (
+          <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <select
+              value={w.chain}
+              onChange={(e) =>
+                setWallets((prev) =>
+                  prev.map((row, i) =>
+                    i === idx ? { ...row, chain: e.target.value as WalletChain } : row
+                  )
+                )
+              }
+              className="sm:col-span-2 rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs font-mono"
+            >
+              {WALLET_CHAINS.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={w.address}
+              onChange={(e) =>
+                setWallets((prev) =>
+                  prev.map((row, i) => (i === idx ? { ...row, address: e.target.value } : row))
+                )
+              }
+              placeholder="Wallet address"
+              className="sm:col-span-5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono"
+            />
+            <select
+              value={w.label ?? 'Dev Deployer'}
+              onChange={(e) =>
+                setWallets((prev) =>
+                  prev.map((row, i) => (i === idx ? { ...row, label: e.target.value } : row))
+                )
+              }
+              className="sm:col-span-3 rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs font-mono"
+            >
+              {WALLET_ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              min={0}
+              value={w.estimatedStolenUsd ?? ''}
+              onChange={(e) =>
+                setWallets((prev) =>
+                  prev.map((row, i) =>
+                    i === idx
+                      ? {
+                          ...row,
+                          estimatedStolenUsd: e.target.value ? Number(e.target.value) : undefined,
+                        }
+                      : row
+                  )
+                )
+              }
+              placeholder="$ USD"
+              className="sm:col-span-1 rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs font-mono"
+            />
+            <button
+              type="button"
+              onClick={() => setWallets((prev) => prev.filter((_, i) => i !== idx))}
+              className="sm:col-span-1 inline-flex justify-center p-1.5 text-zinc-400 hover:text-red-600"
+              aria-label="Remove wallet"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {/* Attach Rugged Token CAs */}
+      <div className="rounded-xl border border-zinc-200/80 bg-white/60 p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase text-[#52525B]">
+            <Coins className="w-3.5 h-3.5" />
+            <span>Rugged Token CAs</span>
+          </span>
+          <button
+            type="button"
+            onClick={addTokenRow}
+            className="inline-flex items-center gap-1 text-xs font-mono text-[#09090B] hover:underline"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add token CA</span>
+          </button>
+        </div>
+
+        {tokens.map((t, idx) => (
+          <div key={idx} className="rounded-xl border border-zinc-200 bg-white p-3 space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input
+                type="text"
+                value={t.name}
+                onChange={(e) =>
+                  setTokens((prev) =>
+                    prev.map((row, i) => (i === idx ? { ...row, name: e.target.value } : row))
+                  )
+                }
+                placeholder="Token Name"
+                className="sm:col-span-4 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs"
+              />
+              <input
+                type="text"
+                value={t.ticker}
+                onChange={(e) =>
+                  setTokens((prev) =>
+                    prev.map((row, i) => (i === idx ? { ...row, ticker: e.target.value } : row))
+                  )
+                }
+                placeholder="$TICKER"
+                className="sm:col-span-2 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-mono"
+              />
+              <select
+                value={t.chain}
+                onChange={(e) =>
+                  setTokens((prev) =>
+                    prev.map((row, i) =>
+                      i === idx ? { ...row, chain: e.target.value as TokenChain } : row
+                    )
+                  )
+                }
+                className="sm:col-span-2 rounded-lg border border-zinc-200 px-2 py-1.5 text-xs font-mono"
+              >
+                {TOKEN_CHAINS.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={t.rugType}
+                onChange={(e) =>
+                  setTokens((prev) =>
+                    prev.map((row, i) => (i === idx ? { ...row, rugType: e.target.value } : row))
+                  )
+                }
+                className="sm:col-span-3 rounded-lg border border-zinc-200 px-2 py-1.5 text-xs font-mono"
+              >
+                {RUG_TYPES.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => setTokens((prev) => prev.filter((_, i) => i !== idx))}
+                className="sm:col-span-1 inline-flex justify-center items-center text-zinc-400 hover:text-red-600"
+                aria-label="Remove token"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input
+                type="text"
+                value={t.ca}
+                onChange={(e) =>
+                  setTokens((prev) =>
+                    prev.map((row, i) => (i === idx ? { ...row, ca: e.target.value } : row))
+                  )
+                }
+                placeholder="Contract Address (CA)"
+                className="sm:col-span-6 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-mono"
+              />
+              <input
+                type="number"
+                min={0}
+                value={t.estimatedStolenUsd ?? ''}
+                onChange={(e) =>
+                  setTokens((prev) =>
+                    prev.map((row, i) =>
+                      i === idx
+                        ? {
+                            ...row,
+                            estimatedStolenUsd: e.target.value ? Number(e.target.value) : undefined,
+                          }
+                        : row
+                    )
+                  )
+                }
+                placeholder="Est. Stolen USD"
+                className="sm:col-span-3 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-mono"
+              />
+              <input
+                type="text"
+                value={t.ruggedAt ?? ''}
+                onChange={(e) =>
+                  setTokens((prev) =>
+                    prev.map((row, i) => (i === idx ? { ...row, ruggedAt: e.target.value } : row))
+                  )
+                }
+                placeholder="Date (YYYY-MM-DD)"
+                className="sm:col-span-3 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-mono"
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Proof Screenshots */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <label className="block text-xs font-mono uppercase tracking-wider text-zinc-400">
+          <label className="block text-xs font-mono uppercase tracking-wider text-[#52525B]">
             Proof Screenshots (Max 4 · 5MB each)
           </label>
-          <span className="text-[11px] font-mono text-zinc-500">EXIF stripped automatically</span>
+          <span className="text-[11px] font-mono text-[#52525B]">EXIF stripped automatically</span>
         </div>
 
         {files.length < 4 && (
-          <label className="flex items-center justify-center gap-2 rounded-md border border-dashed border-[#27272A] bg-[#09090B] px-4 py-4 text-xs font-mono text-zinc-400 hover:border-zinc-500 hover:text-zinc-200 cursor-pointer transition-colors">
+          <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-300 bg-white/60 px-4 py-4 text-xs font-mono text-[#52525B] hover:border-zinc-500 hover:text-[#09090B] cursor-pointer transition-colors">
             <ImagePlus className="w-4 h-4" />
             <span>Attach PNG, JPG, WebP, or GIF ({files.length}/4)</span>
             <input
@@ -310,13 +582,13 @@ export function SubmitForm({
             {files.map((file, idx) => (
               <div
                 key={`${file.name}-${idx}`}
-                className="flex items-center justify-between rounded border border-[#27272A] bg-[#09090B] px-3 py-1.5 text-xs font-mono text-zinc-300"
+                className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-mono text-[#09090B]"
               >
                 <span className="truncate">{file.name}</span>
                 <button
                   type="button"
                   onClick={() => removeFile(idx)}
-                  className="text-zinc-500 hover:text-[#EF4444] ml-2 shrink-0"
+                  className="text-zinc-400 hover:text-red-600 ml-2 shrink-0"
                   aria-label="Remove screenshot"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -332,15 +604,15 @@ export function SubmitForm({
       <button
         type="submit"
         disabled={submitting}
-        className="w-full py-2.5 rounded-md bg-zinc-100 text-[#09090B] text-sm font-medium hover:bg-white disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-2"
+        className="w-full py-2.5 rounded-xl bg-[#09090B] text-white text-sm font-medium hover:bg-zinc-800 disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-2"
       >
         {submitting ? (
           <>
             <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Processing & Stripping Metadata...</span>
+            <span>Processing &amp; Stripping Metadata...</span>
           </>
         ) : (
-          <span>Submit Evidence to Pending Queue</span>
+          <span>Submit Evidence for Verification</span>
         )}
       </button>
     </form>

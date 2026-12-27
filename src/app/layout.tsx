@@ -26,11 +26,13 @@ export function generateMetadata(): Metadata {
 
   return {
     metadataBase,
-    title: `${site.siteName} — X & BTC Intelligence Lookup`,
-    description: 'Minimalist X account history, wallet bundler, and BTC mempool risk intelligence lookup.',
+    title: `${site.siteName} — X & On-Chain Intelligence`,
+    description:
+      'On-chain bundler wallet, rugged token CA, X handle history, and BTC mempool risk intelligence.',
     openGraph: {
-      title: `${site.siteName} — X & BTC Intelligence Lookup`,
-      description: 'Minimalist X account history, wallet bundler, and BTC mempool risk intelligence lookup.',
+      title: `${site.siteName} — X & On-Chain Intelligence`,
+      description:
+        'On-chain bundler wallet, rugged token CA, X handle history, and BTC mempool risk intelligence.',
       url: site.siteUrl,
       siteName: site.siteName,
       type: 'website',
@@ -44,8 +46,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} dark`}>
-      <body className="min-h-screen bg-[#09090B] text-zinc-100 font-sans antialiased">
+    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
+      <body className="min-h-screen ambient-bg text-[#09090B] font-sans antialiased">
         {children}
       </body>
     </html>

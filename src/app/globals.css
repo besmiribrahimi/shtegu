@@ -6,19 +6,36 @@
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html,
 body {
-  background-color: #09090b;
-  color: #f4f4f5;
+  background-color: #f5f7fa;
+  color: #09090b;
   min-height: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+.ambient-bg {
+  background-color: #f5f7fa;
+  background-image:
+    radial-gradient(at 18% 8%, rgba(255, 255, 255, 0.95) 0px, transparent 52%),
+    radial-gradient(at 82% 12%, rgba(226, 232, 240, 0.72) 0px, transparent 50%),
+    radial-gradient(at 50% 60%, rgba(255, 255, 255, 0.85) 0px, transparent 60%),
+    radial-gradient(at 88% 85%, rgba(219, 228, 240, 0.5) 0px, transparent 50%);
+}
+
+.glass-card {
+  background-color: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
 ::selection {
-  background-color: rgba(239, 68, 68, 0.25);
-  color: #fafafa;
+  background-color: rgba(9, 9, 11, 0.12);
+  color: #09090b;
 }

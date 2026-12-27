@@ -7,6 +7,7 @@ import {
   processProofImageToWebp,
   type ProcessedProofImage,
 } from '@/lib/images';
+import { sendReportSubmittedAlert } from '@/lib/notify';
 import {
   checkSlidingWindowRateLimit,
   getClientIp,
@@ -15,13 +16,21 @@ import {
   verifySameOrigin,
 } from '@/lib/rate-limit';
 import { verifyTurnstileToken } from '@/lib/turnstile';
-import { sendReportSubmittedAlert } from '@/lib/notify';
 import { submitReportSchema } from '@/lib/validation';
 
 export const runtime = 'nodejs';
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
-const MAX_REQUEST_BYTES = 22 * 1024 * 1024; // 22 MB cap before multipart parsing
+const MAX_REQUEST_BYTES = 22 * 1024 * 1024;
+
+function parseOptionalJsonField(raw: FormDataEntryValue | null): unknown {
+  if (typeof raw !== 'string' || !raw.trim()) return undefined;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return '__INVALID_JSON__';
+  }
+}
 
 export async function POST(req: NextRequest) {
   if (!verifySameOrigin(req)) {
@@ -42,7 +51,6 @@ export async function POST(req: NextRequest) {
   const clientIp = getClientIp(req);
   const ipHash = hashClientIp(clientIp);
 
-  // Dual rate limit: in-memory sliding window + durable PostgreSQL 1h check (fail closed)
   const memRate = checkSlidingWindowRateLimit(`api:report:${ipHash}`, 5, ONE_HOUR_MS);
   if (!memRate.allowed) {
     return rateLimitErrorResponse(memRate.retryAfterSec);
@@ -72,12 +80,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Request must be multipart/form-data.' }, { status: 400 });
   }
 
+  const submittedWalletsRaw = parseOptionalJsonField(formData.get('submittedWallets'));
+  const submittedTokensRaw = parseOptionalJsonField(formData.get('submittedTokens'));
+  if (submittedWalletsRaw === '__INVALID_JSON__' || submittedTokensRaw === '__INVALID_JSON__') {
+    return NextResponse.json(
+      { error: 'Malformed wallet or token attachment payload.' },
+      { status: 400 }
+    );
+  }
+
   const rawPayload = {
     submittedHandle: String(formData.get('submittedHandle') ?? ''),
     scamType: String(formData.get('scamType') ?? ''),
     description: String(formData.get('description') ?? ''),
     txidOrCa: formData.has('txidOrCa') ? String(formData.get('txidOrCa') ?? '') : undefined,
     archiveUrl: formData.has('archiveUrl') ? String(formData.get('archiveUrl') ?? '') : undefined,
+    submittedWallets: submittedWalletsRaw,
+    submittedTokens: submittedTokensRaw,
     turnstileToken: formData.has('turnstileToken')
       ? String(formData.get('turnstileToken') ?? '')
       : undefined,
@@ -127,6 +146,12 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const fallbackTxidOrCa =
+    parsed.data.txidOrCa ??
+    parsed.data.submittedTokens[0]?.ca ??
+    parsed.data.submittedWallets[0]?.address ??
+    null;
+
   try {
     const result = await db.transaction(async (tx) => {
       const existingByHandle = await tx
@@ -153,7 +178,10 @@ export async function POST(req: NextRequest) {
             currentHandle: parsed.data.submittedHandle,
             handleHistory: [parsed.data.submittedHandle],
             tags: [parsed.data.scamType],
-            linkedWallets: [],
+            linkedWallets: parsed.data.submittedWallets,
+            ruggedTokens: parsed.data.submittedTokens,
+            totalEstimatedStolenUsd: 0,
+            trustState: 'yellow',
             severity: defaultSeverity,
             status: 'pending',
           })
@@ -174,8 +202,10 @@ export async function POST(req: NextRequest) {
           scamType: parsed.data.scamType,
           description: parsed.data.description,
           archiveUrl: parsed.data.archiveUrl,
-          txidOrCa: parsed.data.txidOrCa,
+          txidOrCa: fallbackTxidOrCa,
           proofImages: processedImages.map((img) => img.filename),
+          submittedWallets: parsed.data.submittedWallets,
+          submittedTokens: parsed.data.submittedTokens,
           reporterIpHash: ipHash,
           status: 'pending',
         })
@@ -206,6 +236,8 @@ export async function POST(req: NextRequest) {
           createdNewProfile,
           submittedHandle: parsed.data.submittedHandle,
           scamType: parsed.data.scamType,
+          walletCount: parsed.data.submittedWallets.length,
+          tokenCount: parsed.data.submittedTokens.length,
           proofCount: processedImages.length,
         },
       });
@@ -219,7 +251,7 @@ export async function POST(req: NextRequest) {
       submittedHandle: parsed.data.submittedHandle,
       scamType: parsed.data.scamType,
       description: parsed.data.description,
-      txidOrCa: parsed.data.txidOrCa,
+      txidOrCa: fallbackTxidOrCa,
       archiveUrl: parsed.data.archiveUrl,
       proofImages: processedImages,
     });

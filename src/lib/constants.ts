@@ -9,6 +9,9 @@ export const SCAM_TAGS = [
 
 export type ScamTag = (typeof SCAM_TAGS)[number];
 
+export const TRUST_STATES = ['green', 'yellow', 'black'] as const;
+export type TrustState = (typeof TRUST_STATES)[number];
+
 export const SEVERITIES = ['critical', 'high', 'medium'] as const;
 export type Severity = (typeof SEVERITIES)[number];
 
@@ -18,13 +21,46 @@ export type ScammerStatus = (typeof SCAMMER_STATUSES)[number];
 export const REPORT_STATUSES = ['pending', 'approved', 'rejected'] as const;
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 
-export const WALLET_CHAINS = ['BTC', 'SOL', 'EVM'] as const;
+export const WALLET_CHAINS = ['SOL', 'BTC', 'ETH', 'BASE', 'ROBINHOOD'] as const;
 export type WalletChain = (typeof WALLET_CHAINS)[number];
+
+export const TOKEN_CHAINS = ['SOL', 'ROBINHOOD', 'ETH', 'BASE'] as const;
+export type TokenChain = (typeof TOKEN_CHAINS)[number];
+
+export const WALLET_ROLES = [
+  'Dev Deployer',
+  'Bundler Wallet',
+  'Drainer',
+  'CEX Cashout',
+  'Other',
+] as const;
+export type WalletRole = (typeof WALLET_ROLES)[number];
+
+export const RUG_TYPES = [
+  'Pump.fun Bundler',
+  'Dev Dump',
+  'LP Pull',
+  'Honeypot',
+  'Soft Rug',
+] as const;
+export type RugType = (typeof RUG_TYPES)[number];
 
 export interface LinkedWallet {
   chain: WalletChain;
   address: string;
   label?: string;
+  estimatedStolenUsd?: number;
+}
+
+export interface RuggedToken {
+  name: string;
+  ticker: string;
+  ca: string;
+  chain: TokenChain;
+  rugType: string;
+  estimatedStolenUsd?: number;
+  ruggedAt?: string;
+  txHash?: string;
 }
 
 function sanitizeSafeUrl(raw: string, fallback: string): string {
@@ -61,7 +97,9 @@ export function getSiteConfig() {
     'https://shtegu.app'
   ).replace(/\/+$/, '');
   const turnstileSiteKey = (process.env.TURNSTILE_SITE_KEY || '').trim();
-  const turnstileEnabled = Boolean(turnstileSiteKey && (process.env.TURNSTILE_SECRET_KEY || '').trim());
+  const turnstileEnabled = Boolean(
+    turnstileSiteKey && (process.env.TURNSTILE_SECRET_KEY || '').trim()
+  );
 
   return {
     siteName,

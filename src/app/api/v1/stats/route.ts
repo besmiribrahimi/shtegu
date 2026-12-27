@@ -1,4 +1,4 @@
-import { count, eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { db, reports, scammers } from '@/db';
@@ -18,7 +18,12 @@ const CORS_HEADERS = {
 };
 
 interface PublicStatsPayload {
-  dossiers: { verified: number };
+  dossiers: {
+    verified: number;
+    black: number;
+    yellow: number;
+    green: number;
+  };
   reports: { approved: number };
 }
 
@@ -50,14 +55,30 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const [verifiedRows, approvedReportRows] = await Promise.all([
-      db.select({ value: count() }).from(scammers).where(eq(scammers.status, 'verified')),
-      db.select({ value: count() }).from(reports).where(eq(reports.status, 'approved')),
-    ]);
+    const [verifiedRows, blackRows, yellowRows, greenRows, approvedReportRows] =
+      await Promise.all([
+        db.select({ value: count() }).from(scammers).where(eq(scammers.status, 'verified')),
+        db
+          .select({ value: count() })
+          .from(scammers)
+          .where(and(eq(scammers.status, 'verified'), eq(scammers.trustState, 'black'))),
+        db
+          .select({ value: count() })
+          .from(scammers)
+          .where(and(eq(scammers.status, 'verified'), eq(scammers.trustState, 'yellow'))),
+        db
+          .select({ value: count() })
+          .from(scammers)
+          .where(and(eq(scammers.status, 'verified'), eq(scammers.trustState, 'green'))),
+        db.select({ value: count() }).from(reports).where(eq(reports.status, 'approved')),
+      ]);
 
     const data: PublicStatsPayload = {
       dossiers: {
         verified: Number(verifiedRows[0]?.value ?? 0),
+        black: Number(blackRows[0]?.value ?? 0),
+        yellow: Number(yellowRows[0]?.value ?? 0),
+        green: Number(greenRows[0]?.value ?? 0),
       },
       reports: {
         approved: Number(approvedReportRows[0]?.value ?? 0),

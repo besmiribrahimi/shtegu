@@ -1,4 +1,4 @@
-import type { WalletChain } from '@/lib/constants';
+import type { TokenChain, WalletChain } from '@/lib/constants';
 
 export type QueryKind = 'handle' | 'x_user_id' | 'btc_address' | 'btc_txid' | 'sol_address' | 'evm_address';
 
@@ -107,13 +107,68 @@ export function parseLookupQuery(rawInput: string): ParsedLookupQuery | null {
 }
 
 export function getWalletExplorerUrl(chain: WalletChain, address: string): string {
+  const enc = encodeURIComponent(address.trim());
   switch (chain) {
     case 'BTC':
-      return `https://mempool.space/address/${encodeURIComponent(address)}`;
+      return `https://mempool.space/address/${enc}`;
     case 'SOL':
-      return `https://solscan.io/account/${encodeURIComponent(address)}`;
-    case 'EVM':
-      return `https://etherscan.io/address/${encodeURIComponent(address)}`;
+      return `https://solscan.io/account/${enc}`;
+    case 'ETH':
+      return `https://etherscan.io/address/${enc}`;
+    case 'BASE':
+      return `https://basescan.org/address/${enc}`;
+    case 'ROBINHOOD':
+      return `https://robinhoodchain.blockscout.com/address/${enc}`;
+  }
+}
+
+export interface ExplorerLinkItem {
+  label: string;
+  url: string;
+}
+
+export function getTokenExplorerLinks(chain: TokenChain, ca: string): ExplorerLinkItem[] {
+  const enc = encodeURIComponent(ca.trim());
+  switch (chain) {
+    case 'SOL':
+      return [
+        { label: 'Pump.fun', url: `https://pump.fun/coin/${enc}` },
+        { label: 'Solscan', url: `https://solscan.io/token/${enc}` },
+        { label: 'DexScreener', url: `https://dexscreener.com/solana/${enc}` },
+        { label: 'Bubblemaps', url: `https://app.bubblemaps.io/sol/token/${enc}` },
+        { label: 'RugCheck', url: `https://rugcheck.xyz/tokens/${enc}` },
+      ];
+    case 'ROBINHOOD':
+      return [
+        { label: 'Robinhood Explorer', url: `https://robinhoodchain.blockscout.com/token/${enc}` },
+        { label: 'DexScreener', url: `https://dexscreener.com/search?q=${enc}` },
+      ];
+    case 'ETH':
+      return [
+        { label: 'Etherscan', url: `https://etherscan.io/token/${enc}` },
+        { label: 'DexScreener', url: `https://dexscreener.com/ethereum/${enc}` },
+        { label: 'Bubblemaps', url: `https://app.bubblemaps.io/eth/token/${enc}` },
+      ];
+    case 'BASE':
+      return [
+        { label: 'BaseScan', url: `https://basescan.org/token/${enc}` },
+        { label: 'DexScreener', url: `https://dexscreener.com/base/${enc}` },
+        { label: 'Bubblemaps', url: `https://app.bubblemaps.io/base/token/${enc}` },
+      ];
+  }
+}
+
+export function getTxExplorerUrl(chain: TokenChain, txHash: string): string {
+  const enc = encodeURIComponent(txHash.trim());
+  switch (chain) {
+    case 'SOL':
+      return `https://solscan.io/tx/${enc}`;
+    case 'ROBINHOOD':
+      return `https://robinhoodchain.blockscout.com/tx/${enc}`;
+    case 'ETH':
+      return `https://etherscan.io/tx/${enc}`;
+    case 'BASE':
+      return `https://basescan.org/tx/${enc}`;
   }
 }
 
@@ -125,4 +180,9 @@ export function getTxOrCaExplorerUrl(value: string): string {
   if (/^0x[a-fA-F0-9]{64}$/.test(clean)) return `https://etherscan.io/tx/${clean}`;
   if (SOL_ADDRESS_RE.test(clean)) return `https://solscan.io/token/${encodeURIComponent(clean)}`;
   return `https://solscan.io/tx/${encodeURIComponent(clean)}`;
+}
+
+export function isValidTokenCa(value: string): boolean {
+  const clean = value.trim();
+  return SOL_ADDRESS_RE.test(clean) || EVM_ADDRESS_RE.test(clean);
 }

@@ -1,35 +1,22 @@
-# shtegu.app — X & BTC Intelligence Database
+# shtegu.app — X & On-Chain Threat Intelligence
 
-Self-hosted X (Twitter) scammer history, bundler wallet, and live Bitcoin mempool intelligence platform for **[shtegu.app](https://shtegu.app)** built with **Next.js 15 (App Router)**, **PostgreSQL**, **Drizzle ORM**, **Sharp**, and **Tailwind CSS v4**.
+Frosted white-blur Next.js 15 platform tracking X account rebrand history, 3-state trust classifications (`green` / `yellow` / `black`), linked multi-chain wallets (`SOL`, `BTC`, `ETH`, `BASE`, `ROBINHOOD`), rugged token CAs, and live BTC / DexScreener telemetry.
 
-## Features
+## Key Features
 
-- **Minimalist Public Lookup (`/`)**: Centered search terminal normalizing `@handles`, `x.com` / `twitter.com` URLs, permanent X User IDs, and BTC/SOL/EVM wallets or TXIDs. Displays inline handle rebrand history, verified flags, and live `mempool.space` BTC address/TX/RBF risk telemetry.
-- **Full Threat Dossier (`/scammer/[id]`)**: Verdict banner, immutable `xUserId`, handle timeline, linked wallets with one-click copy and block explorer links (`Mempool.space`, `Solscan`, `Etherscan`), approved evidence reports, and click-to-zoom WebP lightbox.
-- **Community Evidence Submission (`/submit`)**: Captures handle/URL, scam category, narrative (min 20 chars), optional TXID/CA, archive link, and up to 4 screenshots (<= 5MB). `sharp` verifies image headers, strips EXIF/GPS metadata, resizes to `<= 1600px` width, converts to `.webp` (q80), and persists them cleanly in PostgreSQL (`proof_files` `bytea`) served via `/api/uploads/[file]`. Optionally sends instant report alert emails via Resend (`RESEND_API_KEY`).
-- **Zero Public Auth Surface**: All submissions default to `pending`; there is no public login or web moderation endpoint. Moderation and `xUserId` auto-merge run privately via `npm run mod` (or directly in PostgreSQL) with full `audit_logs` attribution.
-- **Public Read-Only API**: `GET /api/v1/lookup?q=...` and `GET /api/v1/stats` with CORS `*` and IP-hashed sliding-window rate limiting (60 req/min).
+- **3-State Trust System (`green` | `yellow` | `black`):** Filterable public directory (`All`, `Black`, `Yellow`, `Green`) backed by verified database verdicts.
+- **Multi-Chain Intelligence:** Tracks wallets across `SOL`, `BTC`, `ETH`, `BASE`, and `ROBINHOOD` (Robinhood Chain) plus `ruggedTokens` CAs with one-click Pump.fun, Solscan, Robinhood Chain Explorer, DexScreener, Bubblemaps, RugCheck, Mempool.space, and Etherscan links.
+- **Live Free Enrichment:** `GET /api/v1/token-meta?ca=...` fetches cached live DexScreener liquidity, market cap, and price status alongside live `mempool.space` BTC address/TX/RBF risk checks.
+- **EXIF-Stripped Proofs & Resend Alerts:** Community submissions convert screenshots to `.webp` via `sharp` inside PostgreSQL (`proof_files`) and optionally email proofs inline via Resend (`RESEND_API_KEY`).
+- **Anonymous Moderation:**
+  - Private CLI: `npm run mod -- list pending`, `npm run mod -- verify <uuid> --xid <x_user_id> --state black --actor mod-1`
+  - Optional `/admin` UI (returns `404` automatically unless `ADMIN_SECRET` >= 16 chars is set).
 
-## Vercel Deployment (`iad1`)
-
-1. In **Vercel → Project Settings → Build & Development Settings**:
-   - **Framework Preset:** `Next.js`
-   - **Output Directory:** leave default (clear any legacy `dist` override)
-2. Attach a PostgreSQL database (e.g., Neon via Vercel Storage) and set `DATABASE_URL`, `IP_HASH_SALT`, `SITE_NAME=shtegu.app`, `SITE_URL=https://shtegu.app`, `FOOTER_BMAC_URL`, `FOOTER_X_HANDLE`, and optional `RESEND_*` variables.
-3. Push schema and seed initial data:
-   ```bash
-   npm run db:push
-   npm run db:seed
-   ```
-
-## Private Terminal Moderation CLI
+## Commands
 
 ```bash
-npm run mod -- list pending
-npm run mod -- verify <dossier_uuid> --xid <numeric_x_user_id> --actor mod-1
-npm run mod -- reject <dossier_uuid> --actor mod-1
-npm run mod -- delete <dossier_uuid> --actor mod-1
-npm run mod -- audit
+npm install
+npm run db:push
+npm run db:seed
+npm run dev
 ```
-
-See [ARCHITECTURE.md](./ARCHITECTURE.md) for schema and operator audit documentation.

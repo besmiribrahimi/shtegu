@@ -1,7 +1,9 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { db, reports, scammers, type ReportRow, type ScammerRow } from '@/db';
 import { fetchBtcAddressIntel, fetchBtcTxIntel, type BtcLiveIntel } from '@/lib/btc';
+import type { LinkedWallet, RuggedToken, TrustState } from '@/lib/constants';
 import { parseLookupQuery, type QueryKind } from '@/lib/normalize';
+import { fetchTokenLiveMeta, type TokenLiveMeta } from '@/lib/token-meta';
 import { isValidUuid } from '@/lib/validation';
 
 export interface PublicReportSummary {
@@ -22,12 +24,29 @@ export interface PublicScammerProfile {
   currentHandle: string;
   handleHistory: string[];
   tags: string[];
-  linkedWallets: Array<{ chain: string; address: string; label?: string }>;
+  linkedWallets: LinkedWallet[];
+  ruggedTokens: RuggedToken[];
+  totalEstimatedStolenUsd: number;
+  trustState: TrustState;
   severity: string;
   status: string;
   createdAt: string;
   updatedAt: string;
   reports: PublicReportSummary[];
+}
+
+export interface PublicDirectoryEntry {
+  id: string;
+  xUserId: string | null;
+  currentHandle: string;
+  handleHistory: string[];
+  tags: string[];
+  linkedWalletsCount: number;
+  ruggedTokensCount: number;
+  totalEstimatedStolenUsd: number;
+  trustState: TrustState;
+  severity: string;
+  updatedAt: string;
 }
 
 export interface LookupResult {
@@ -38,6 +57,7 @@ export interface LookupResult {
   queryKind: QueryKind | null;
   profile: PublicScammerProfile | null;
   btcIntel: BtcLiveIntel | null;
+  tokenIntel: TokenLiveMeta | null;
 }
 
 function serializeReport(r: ReportRow): PublicReportSummary {
@@ -62,6 +82,9 @@ function serializeScammer(s: ScammerRow, approvedReports: ReportRow[]): PublicSc
     handleHistory: s.handleHistory ?? [],
     tags: s.tags ?? [],
     linkedWallets: s.linkedWallets ?? [],
+    ruggedTokens: s.ruggedTokens ?? [],
+    totalEstimatedStolenUsd: s.totalEstimatedStolenUsd ?? 0,
+    trustState: s.trustState,
     severity: s.severity,
     status: s.status,
     createdAt: s.createdAt.toISOString(),
@@ -91,8 +114,8 @@ async function findVerifiedByHandle(handle: string): Promise<ScammerRow | null> 
   return byHistory[0] ?? null;
 }
 
-async function findVerifiedByWalletOrTx(normalizedValue: string): Promise<ScammerRow | null> {
-  const exactWalletMatches = await db
+async function findVerifiedByWalletOrTokenOrTx(normalizedValue: string): Promise<ScammerRow | null> {
+  const walletMatches = await db
     .select()
     .from(scammers)
     .where(
@@ -107,9 +130,26 @@ async function findVerifiedByWalletOrTx(normalizedValue: string): Promise<Scamme
     )
     .limit(1);
 
-  if (exactWalletMatches[0]) return exactWalletMatches[0];
+  if (walletMatches[0]) return walletMatches[0];
 
-  // Fallback: exact case-insensitive match on TXID or Contract Address stored in an approved report
+  const tokenMatches = await db
+    .select()
+    .from(scammers)
+    .where(
+      and(
+        eq(scammers.status, 'verified'),
+        sql`EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements(${scammers.ruggedTokens}) AS t
+          WHERE lower(t->>'ca') = lower(${normalizedValue})
+             OR lower(COALESCE(t->>'txHash', '')) = lower(${normalizedValue})
+        )`
+      )
+    )
+    .limit(1);
+
+  if (tokenMatches[0]) return tokenMatches[0];
+
   const reportMatch = await db
     .select({ scammerId: reports.scammerId })
     .from(reports)
@@ -134,7 +174,8 @@ async function findVerifiedByWalletOrTx(normalizedValue: string): Promise<Scamme
 }
 
 /**
- * Resolves a search bar query against verified intelligence dossiers AND live BTC mempool signals.
+ * Resolves a search bar query against verified intelligence dossiers, live BTC mempool signals,
+ * and live DexScreener token metadata for CA lookups.
  */
 export async function lookupIntelligence(rawQuery: string): Promise<LookupResult> {
   const parsed = parseLookupQuery(rawQuery);
@@ -147,6 +188,7 @@ export async function lookupIntelligence(rawQuery: string): Promise<LookupResult
       queryKind: null,
       profile: null,
       btcIntel: null,
+      tokenIntel: null,
     };
   }
 
@@ -156,6 +198,11 @@ export async function lookupIntelligence(rawQuery: string): Promise<LookupResult
       : parsed.kind === 'btc_txid'
         ? fetchBtcTxIntel(parsed.normalized)
         : Promise.resolve(null);
+
+  const tokenPromise: Promise<TokenLiveMeta | null> =
+    parsed.kind === 'sol_address' || parsed.kind === 'evm_address'
+      ? fetchTokenLiveMeta(parsed.normalized).then((meta) => (meta.found ? meta : null))
+      : Promise.resolve(null);
 
   let matchedScammer: ScammerRow | null = null;
 
@@ -169,7 +216,7 @@ export async function lookupIntelligence(rawQuery: string): Promise<LookupResult
       .limit(1);
     matchedScammer = rows[0] ?? null;
   } else {
-    matchedScammer = await findVerifiedByWalletOrTx(parsed.normalized);
+    matchedScammer = await findVerifiedByWalletOrTokenOrTx(parsed.normalized);
   }
 
   let profile: PublicScammerProfile | null = null;
@@ -182,7 +229,7 @@ export async function lookupIntelligence(rawQuery: string): Promise<LookupResult
     profile = serializeScammer(matchedScammer, approvedReports);
   }
 
-  const btcIntel = await btcPromise;
+  const [btcIntel, tokenIntel] = await Promise.all([btcPromise, tokenPromise]);
 
   return {
     valid: true,
@@ -192,11 +239,47 @@ export async function lookupIntelligence(rawQuery: string): Promise<LookupResult
     queryKind: parsed.kind,
     profile,
     btcIntel,
+    tokenIntel,
   };
 }
 
 /**
- * Fetches a verified scammer dossier by UUID for `/scammer/[id]`.
+ * Fetches public verified profiles filtered by 3-state trust verdict for the directory view.
+ */
+export async function getPublicDirectory(stateFilter?: string): Promise<PublicDirectoryEntry[]> {
+  const validFilter =
+    stateFilter === 'black' || stateFilter === 'yellow' || stateFilter === 'green'
+      ? stateFilter
+      : null;
+
+  const rows = await db
+    .select()
+    .from(scammers)
+    .where(
+      validFilter
+        ? and(eq(scammers.status, 'verified'), eq(scammers.trustState, validFilter))
+        : eq(scammers.status, 'verified')
+    )
+    .orderBy(desc(scammers.totalEstimatedStolenUsd), desc(scammers.updatedAt))
+    .limit(60);
+
+  return rows.map((row) => ({
+    id: row.id,
+    xUserId: row.xUserId,
+    currentHandle: row.currentHandle,
+    handleHistory: row.handleHistory ?? [],
+    tags: row.tags ?? [],
+    linkedWalletsCount: (row.linkedWallets ?? []).length,
+    ruggedTokensCount: (row.ruggedTokens ?? []).length,
+    totalEstimatedStolenUsd: row.totalEstimatedStolenUsd ?? 0,
+    trustState: row.trustState,
+    severity: row.severity,
+    updatedAt: row.updatedAt.toISOString(),
+  }));
+}
+
+/**
+ * Fetches a verified dossier by UUID for `/scammer/[id]`.
  */
 export async function getVerifiedDossierById(id: string): Promise<{
   profile: PublicScammerProfile | null;

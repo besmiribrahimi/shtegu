@@ -1,6 +1,13 @@
 import { z } from 'zod';
-import { SCAM_TAGS, WALLET_CHAINS } from './constants';
-import { normalizeXHandle } from './normalize';
+import {
+  SCAM_TAGS,
+  SCAMMER_STATUSES,
+  SEVERITIES,
+  TOKEN_CHAINS,
+  TRUST_STATES,
+  WALLET_CHAINS,
+} from './constants';
+import { isValidTokenCa, normalizeXHandle } from './normalize';
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -25,6 +32,9 @@ const ALLOWED_ARCHIVE_HOSTS = new Set([
   'basescan.org',
   'bscscan.com',
   'arbiscan.io',
+  'robinhoodchain.blockscout.com',
+  'pump.fun',
+  'app.bubblemaps.io',
   'dexscreener.com',
   'rugcheck.xyz',
   'birdeye.so',
@@ -48,6 +58,40 @@ export const linkedWalletSchema = z.object({
   chain: z.enum(WALLET_CHAINS),
   address: z.string().trim().min(20).max(128),
   label: z.string().trim().max(64).optional(),
+  estimatedStolenUsd: z
+    .union([z.number(), z.string()])
+    .optional()
+    .transform((v) => {
+      if (v === undefined || v === '') return undefined;
+      const n = Math.round(Number(v));
+      return Number.isFinite(n) && n >= 0 ? n : undefined;
+    }),
+});
+
+export const ruggedTokenSchema = z.object({
+  name: z.string().trim().min(1).max(64),
+  ticker: z
+    .string()
+    .trim()
+    .min(1)
+    .max(24)
+    .transform((t) => (t.startsWith('$') ? t.toUpperCase() : `$${t.toUpperCase()}`)),
+  ca: z
+    .string()
+    .trim()
+    .refine((v) => isValidTokenCa(v), 'Token CA must be a valid Solana or EVM address.'),
+  chain: z.enum(TOKEN_CHAINS),
+  rugType: z.string().trim().min(1).max(48),
+  estimatedStolenUsd: z
+    .union([z.number(), z.string()])
+    .optional()
+    .transform((v) => {
+      if (v === undefined || v === '') return undefined;
+      const n = Math.round(Number(v));
+      return Number.isFinite(n) && n >= 0 ? n : undefined;
+    }),
+  ruggedAt: z.string().trim().max(32).optional(),
+  txHash: z.string().trim().max(128).optional(),
 });
 
 export const submitReportSchema = z.object({
@@ -91,11 +135,86 @@ export const submitReportSchema = z.object({
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message:
-            'Archive URL must be an https:// link to a supported archive or explorer domain (e.g., archive.ph, web.archive.org, x.com, solscan.io, etherscan.io, mempool.space).',
+            'Archive URL must be an https:// link to a supported archive or explorer domain (e.g., archive.ph, web.archive.org, x.com, pump.fun, solscan.io, robinhoodchain.blockscout.com).',
         });
         return z.NEVER;
       }
       return safe.toString();
     }),
+  submittedWallets: z.array(linkedWalletSchema).max(10).optional().default([]),
+  submittedTokens: z.array(ruggedTokenSchema).max(10).optional().default([]),
   turnstileToken: z.string().optional(),
+});
+
+export const adminLoginSchema = z.object({
+  secret: z.string().min(1, 'Access secret is required.'),
+  actor: z
+    .string()
+    .trim()
+    .max(40)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : 'mod-1')),
+});
+
+export const adminPatchScammerSchema = z.object({
+  status: z.enum(SCAMMER_STATUSES).optional(),
+  trustState: z.enum(TRUST_STATES).optional(),
+  severity: z.enum(SEVERITIES).optional(),
+  totalEstimatedStolenUsd: z
+    .union([z.number(), z.string()])
+    .optional()
+    .transform((v) => {
+      if (v === undefined || v === '') return undefined;
+      const n = Math.round(Number(v));
+      return Number.isFinite(n) && n >= 0 ? n : undefined;
+    }),
+  xUserId: z
+    .string()
+    .trim()
+    .max(24)
+    .nullable()
+    .optional()
+    .transform((v, ctx) => {
+      if (v === undefined) return undefined;
+      if (v === null || v === '') return null;
+      if (!/^\d{4,22}$/.test(v)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Permanent X User ID must be 4-22 digits.',
+        });
+        return z.NEVER;
+      }
+      return v;
+    }),
+  currentHandle: z
+    .string()
+    .trim()
+    .min(1)
+    .max(100)
+    .optional()
+    .transform((v, ctx) => {
+      if (v === undefined) return undefined;
+      const n = normalizeXHandle(v);
+      if (!n) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Invalid X handle.',
+        });
+        return z.NEVER;
+      }
+      return n;
+    }),
+  handleHistory: z
+    .array(z.string().trim().min(1).max(32))
+    .max(50)
+    .optional()
+    .transform((arr) =>
+      arr
+        ? [...new Set(arr.map((h) => h.replace(/^@+/, '').toLowerCase()).filter((h) => /^[a-z0-9_]{1,15}$/.test(h)))]
+        : undefined
+    ),
+  tags: z.array(z.enum(SCAM_TAGS)).max(6).optional(),
+  linkedWallets: z.array(linkedWalletSchema).max(20).optional(),
+  ruggedTokens: z.array(ruggedTokenSchema).max(30).optional(),
+  reportAction: z.enum(['approve_all', 'reject_all']).optional(),
 });

@@ -1,7 +1,15 @@
 import 'dotenv/config';
 import { and, desc, eq, ne, or, sql } from 'drizzle-orm';
 import { db, pool, auditLogs, reports, scammers } from './index';
-import { SEVERITIES, type LinkedWallet, type ScamTag, type Severity } from '@/lib/constants';
+import {
+  SEVERITIES,
+  TRUST_STATES,
+  type LinkedWallet,
+  type RuggedToken,
+  type ScamTag,
+  type Severity,
+  type TrustState,
+} from '@/lib/constants';
 import { isValidUuid } from '@/lib/validation';
 
 function getFlag(args: string[], flag: string): string | undefined {
@@ -35,6 +43,16 @@ function mergeWallets(lists: Array<LinkedWallet[] | undefined>): LinkedWallet[] 
   return [...map.values()];
 }
 
+function mergeTokens(lists: Array<RuggedToken[] | undefined>): RuggedToken[] {
+  const map = new Map<string, RuggedToken>();
+  for (const list of lists) {
+    for (const t of list ?? []) {
+      map.set(`${t.chain}:${t.ca.toLowerCase()}`, t);
+    }
+  }
+  return [...map.values()];
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const cmd = args[0] ?? 'list';
@@ -63,12 +81,11 @@ async function main() {
     console.log(`\n[${statusArg.toUpperCase()}] (${rows.length} dossiers)`);
     for (const row of rows) {
       const reps = await db.select().from(reports).where(eq(reports.scammerId, row.id));
-      console.log(`- ${row.id} | @${row.currentHandle} | xUserId=${row.xUserId ?? 'unset'} | reports=${reps.length}`);
+      console.log(
+        `- ${row.id} | @${row.currentHandle} | state=${row.trustState} | xUserId=${row.xUserId ?? 'unset'} | stolen=$${row.totalEstimatedStolenUsd} | tokens=${(row.ruggedTokens ?? []).length} | reports=${reps.length}`
+      );
       for (const r of reps) {
         console.log(`    report=${r.id} [${r.status}] ${r.scamType}: ${r.description.slice(0, 90)}`);
-        if (r.proofImages.length > 0) {
-          console.log(`    proofs: ${r.proofImages.join(', ')}`);
-        }
       }
     }
     return;
@@ -78,7 +95,9 @@ async function main() {
     const limit = Math.min(Math.max(Number(args[1] ?? 40), 1), 200);
     const logs = await db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(limit);
     for (const log of logs) {
-      console.log(`${log.createdAt.toISOString()} | ${log.action} | actor=${log.actor} | target=${log.targetId ?? '-'} | ${JSON.stringify(log.details)}`);
+      console.log(
+        `${log.createdAt.toISOString()} | ${log.action} | actor=${log.actor} | target=${log.targetId ?? '-'} | ${JSON.stringify(log.details)}`
+      );
     }
     return;
   }
@@ -86,12 +105,20 @@ async function main() {
   if (cmd === 'verify') {
     const id = args[1];
     if (!id || !isValidUuid(id)) {
-      throw new Error('Usage: npm run mod -- verify <scammerUuid> --xid <xUserId> [--severity critical|high|medium] [--actor <tag>]');
+      throw new Error(
+        'Usage: npm run mod -- verify <scammerUuid> --xid <xUserId> [--state green|yellow|black] [--severity critical|high|medium] [--actor <tag>]'
+      );
     }
     const xUserId = getFlag(args, '--xid') ?? null;
     if (xUserId && !/^\d{4,22}$/.test(xUserId)) {
       throw new Error('xUserId must be 4-22 digits.');
     }
+    const rawState = getFlag(args, '--state');
+    if (rawState && !TRUST_STATES.includes(rawState as TrustState)) {
+      throw new Error(`Invalid --state "${rawState}". Allowed: ${TRUST_STATES.join(', ')}`);
+    }
+    const stateArg = rawState as TrustState | undefined;
+
     const rawSeverity = getFlag(args, '--severity');
     if (rawSeverity && !SEVERITIES.includes(rawSeverity as Severity)) {
       throw new Error(`Invalid --severity "${rawSeverity}". Allowed: ${SEVERITIES.join(', ')}`);
@@ -116,17 +143,32 @@ async function main() {
             .where(eq(reports.scammerId, current.id))
             .returning({ id: reports.id });
 
-          const mergedHandles = mergeHandles([conflict.handleHistory, [conflict.currentHandle], current.handleHistory, [current.currentHandle]]);
-          const mergedTags = [...new Set([...(conflict.tags as ScamTag[]), ...(current.tags as ScamTag[])])];
+          const mergedHandles = mergeHandles([
+            conflict.handleHistory,
+            [conflict.currentHandle],
+            current.handleHistory,
+            [current.currentHandle],
+          ]);
+          const mergedTags = [
+            ...new Set([...(conflict.tags as ScamTag[]), ...(current.tags as ScamTag[])]),
+          ];
           const mergedWallets = mergeWallets([conflict.linkedWallets, current.linkedWallets]);
+          const mergedTokens = mergeTokens([conflict.ruggedTokens, current.ruggedTokens]);
 
           await tx
             .update(scammers)
             .set({
-              currentHandle: conflict.status === 'verified' ? conflict.currentHandle : current.currentHandle,
+              currentHandle:
+                conflict.status === 'verified' ? conflict.currentHandle : current.currentHandle,
               handleHistory: mergedHandles,
               tags: mergedTags,
               linkedWallets: mergedWallets,
+              ruggedTokens: mergedTokens,
+              totalEstimatedStolenUsd: Math.max(
+                conflict.totalEstimatedStolenUsd,
+                current.totalEstimatedStolenUsd
+              ),
+              trustState: stateArg ?? conflict.trustState,
               severity: severityArg ?? conflict.severity,
               status: 'verified',
               updatedAt: new Date(),
@@ -149,6 +191,7 @@ async function main() {
         .update(scammers)
         .set({
           xUserId: xUserId ?? current.xUserId,
+          trustState: stateArg ?? current.trustState,
           severity: severityArg ?? current.severity,
           status: 'verified',
           updatedAt: new Date(),
@@ -164,16 +207,22 @@ async function main() {
         actor,
         action: 'SCAMMER_VERIFIED',
         targetId: current.id,
-        details: { xUserId: xUserId ?? current.xUserId, currentHandle: current.currentHandle },
+        details: {
+          trustState: stateArg ?? current.trustState,
+          xUserId: xUserId ?? current.xUserId,
+          currentHandle: current.currentHandle,
+        },
       });
-      console.log(`Verified dossier ${current.id} (@${current.currentHandle}).`);
+      console.log(`Verified dossier ${current.id} (@${current.currentHandle}, state=${stateArg ?? current.trustState}).`);
     });
     return;
   }
 
   if (cmd === 'reject') {
     const id = args[1];
-    if (!id || !isValidUuid(id)) throw new Error('Usage: npm run mod -- reject <scammerUuid> [--actor <tag>]');
+    if (!id || !isValidUuid(id)) {
+      throw new Error('Usage: npm run mod -- reject <scammerUuid> [--actor <tag>]');
+    }
     await db.transaction(async (tx) => {
       const [current] = await tx.select().from(scammers).where(eq(scammers.id, id)).limit(1);
       if (!current) throw new Error(`Dossier not found: ${id}`);
@@ -192,7 +241,9 @@ async function main() {
 
   if (cmd === 'delete') {
     const id = args[1];
-    if (!id || !isValidUuid(id)) throw new Error('Usage: npm run mod -- delete <scammerUuid> [--actor <tag>]');
+    if (!id || !isValidUuid(id)) {
+      throw new Error('Usage: npm run mod -- delete <scammerUuid> [--actor <tag>]');
+    }
     await db.transaction(async (tx) => {
       const [current] = await tx.select().from(scammers).where(eq(scammers.id, id)).limit(1);
       if (!current) throw new Error(`Dossier not found: ${id}`);

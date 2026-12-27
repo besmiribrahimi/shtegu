@@ -125,3 +125,22 @@ export async function readPublicProofImage(filename: string): Promise<Buffer | n
     return null;
   }
 }
+
+/**
+ * Authenticated moderator-only proof image lookup (can view pending/rejected screenshots).
+ */
+export async function readAdminProofImage(filename: string): Promise<Buffer | null> {
+  if (!isValidUploadFilename(filename)) return null;
+
+  const rows = await db
+    .select({ data: proofFiles.data })
+    .from(proofFiles)
+    .where(eq(proofFiles.filename, filename))
+    .limit(1);
+
+  if (rows[0]?.data) {
+    return Buffer.isBuffer(rows[0].data) ? rows[0].data : Buffer.from(rows[0].data);
+  }
+
+  return null;
+}

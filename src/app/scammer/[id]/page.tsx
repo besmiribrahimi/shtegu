@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { DossierView } from '@/components/DossierView';
 import { MinimalFooter } from '@/components/MinimalFooter';
+import { Navbar } from '@/components/Navbar';
 import { getSiteConfig } from '@/lib/constants';
 import { getVerifiedDossierById } from '@/lib/lookup';
 
@@ -22,17 +23,18 @@ export default async function ScammerDossierPage({
   }
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#09090B]">
-      <main className="flex-1 w-full max-w-3xl mx-auto px-4 py-10 space-y-5">
-        <div className="flex items-center justify-between">
+    <div className="min-h-screen flex flex-col justify-between">
+      <Navbar siteName={site.siteName} />
+      <main className="flex-1 w-full max-w-4xl mx-auto px-4 py-10 space-y-5">
+        <div className="flex items-center justify-between gap-2">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-mono text-zinc-500 hover:text-zinc-200 transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-mono text-[#52525B] hover:text-[#09090B] transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to search</span>
+            <span>Back to directory</span>
           </Link>
-          <span className="text-[11px] font-mono text-zinc-600">{profile.id}</span>
+          <span className="text-[11px] font-mono text-[#52525B] truncate">{profile.id}</span>
         </div>
 
         <DossierView profile={profile} btcIntelList={btcWalletIntel} />

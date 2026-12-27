@@ -10,7 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import type { LinkedWallet, ScamTag } from '@/lib/constants';
+import type { LinkedWallet, RuggedToken, ScamTag } from '@/lib/constants';
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
   dataType() {
@@ -18,6 +18,7 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
   },
 });
 
+export const trustStateEnum = pgEnum('trust_state', ['green', 'yellow', 'black']);
 export const scammerSeverityEnum = pgEnum('scammer_severity', ['critical', 'high', 'medium']);
 export const scammerStatusEnum = pgEnum('scammer_status', ['pending', 'verified', 'rejected']);
 export const reportStatusEnum = pgEnum('report_status', ['pending', 'approved', 'rejected']);
@@ -31,6 +32,9 @@ export const scammers = pgTable(
     handleHistory: jsonb('handle_history').$type<string[]>().notNull().default([]),
     tags: jsonb('tags').$type<ScamTag[]>().notNull().default([]),
     linkedWallets: jsonb('linked_wallets').$type<LinkedWallet[]>().notNull().default([]),
+    ruggedTokens: jsonb('rugged_tokens').$type<RuggedToken[]>().notNull().default([]),
+    totalEstimatedStolenUsd: integer('total_estimated_stolen_usd').notNull().default(0),
+    trustState: trustStateEnum('trust_state').notNull().default('yellow'),
     severity: scammerSeverityEnum('severity').notNull().default('high'),
     status: scammerStatusEnum('status').notNull().default('pending'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -40,6 +44,7 @@ export const scammers = pgTable(
     uniqueIndex('idx_scammers_x_user_id').on(table.xUserId),
     index('idx_scammers_current_handle').on(table.currentHandle),
     index('idx_scammers_status').on(table.status),
+    index('idx_scammers_trust_state').on(table.trustState),
   ]
 );
 
@@ -56,6 +61,8 @@ export const reports = pgTable(
     archiveUrl: text('archive_url'),
     txidOrCa: text('txid_or_ca'),
     proofImages: jsonb('proof_images').$type<string[]>().notNull().default([]),
+    submittedWallets: jsonb('submitted_wallets').$type<LinkedWallet[]>().notNull().default([]),
+    submittedTokens: jsonb('submitted_tokens').$type<RuggedToken[]>().notNull().default([]),
     reporterIpHash: text('reporter_ip_hash').notNull(),
     status: reportStatusEnum('status').notNull().default('pending'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
