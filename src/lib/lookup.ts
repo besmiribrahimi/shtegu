@@ -1,7 +1,7 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { db, reports, scammers, type ReportRow, type ScammerRow } from '@/db';
 import { fetchBtcAddressIntel, fetchBtcTxIntel, type BtcLiveIntel } from '@/lib/btc';
-import type { LinkedWallet, RuggedToken, TrustState } from '@/lib/constants';
+import type { LinkedWallet, RelatedLink, RuggedToken, TrustState } from '@/lib/constants';
 import { parseLookupQuery, type QueryKind } from '@/lib/normalize';
 import { fetchTokenLiveMeta, type TokenLiveMeta } from '@/lib/token-meta';
 import { isValidUuid } from '@/lib/validation';
@@ -26,6 +26,7 @@ export interface PublicScammerProfile {
   tags: string[];
   linkedWallets: LinkedWallet[];
   ruggedTokens: RuggedToken[];
+  relatedLinks: RelatedLink[];
   totalEstimatedStolenUsd: number;
   trustState: TrustState;
   severity: string;
@@ -83,6 +84,7 @@ function serializeScammer(s: ScammerRow, approvedReports: ReportRow[]): PublicSc
     tags: s.tags ?? [],
     linkedWallets: s.linkedWallets ?? [],
     ruggedTokens: s.ruggedTokens ?? [],
+    relatedLinks: s.relatedLinks ?? [],
     totalEstimatedStolenUsd: s.totalEstimatedStolenUsd ?? 0,
     trustState: s.trustState,
     severity: s.severity,

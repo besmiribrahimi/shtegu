@@ -116,6 +116,7 @@ export async function PATCH(
       const nextTags = (input.tags ?? current.tags) as ScamTag[];
       const nextWallets = input.linkedWallets ?? current.linkedWallets;
       const nextTokens = input.ruggedTokens ?? current.ruggedTokens;
+      const nextRelatedLinks = input.relatedLinks ?? current.relatedLinks;
       const nextStolenUsd = input.totalEstimatedStolenUsd ?? current.totalEstimatedStolenUsd;
       const nextTrustState = input.trustState ?? current.trustState;
       const nextSeverity = input.severity ?? current.severity;
@@ -152,6 +153,9 @@ export async function PATCH(
           const mergedTags = mergeTags([target.tags as ScamTag[], nextTags]);
           const mergedWallets = mergeWallets([target.linkedWallets, nextWallets]);
           const mergedTokens = mergeTokens([target.ruggedTokens, nextTokens]);
+          const mergedRelated = [...(target.relatedLinks ?? []), ...(nextRelatedLinks ?? [])].filter(
+            (item, idx, arr) => arr.findIndex((x) => x.url.toLowerCase() === item.url.toLowerCase()) === idx
+          );
 
           const [updatedTarget] = await tx
             .update(scammers)
@@ -161,6 +165,7 @@ export async function PATCH(
               tags: mergedTags,
               linkedWallets: mergedWallets,
               ruggedTokens: mergedTokens,
+              relatedLinks: mergedRelated,
               totalEstimatedStolenUsd: Math.max(target.totalEstimatedStolenUsd, nextStolenUsd),
               trustState: input.trustState ?? target.trustState,
               severity: input.severity ?? target.severity,
@@ -197,6 +202,7 @@ export async function PATCH(
           tags: nextTags,
           linkedWallets: nextWallets,
           ruggedTokens: nextTokens,
+          relatedLinks: nextRelatedLinks,
           totalEstimatedStolenUsd: nextStolenUsd,
           trustState: nextTrustState,
           severity: nextSeverity,

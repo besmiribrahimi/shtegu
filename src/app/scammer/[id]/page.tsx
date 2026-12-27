@@ -20,9 +20,9 @@ export default async function ScammerDossierPage({
   }
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <Navbar siteName={site.siteName} />
-      <main className="flex-1 min-h-0 w-full max-w-6xl mx-auto px-4 py-3 flex flex-col">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-6 pb-14">
         <DossierView profile={profile} />
       </main>
     </div>

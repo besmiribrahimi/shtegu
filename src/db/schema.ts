@@ -10,7 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import type { LinkedWallet, RuggedToken, ScamTag } from '@/lib/constants';
+import type { LinkedWallet, RelatedLink, RuggedToken, ScamTag } from '@/lib/constants';
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({
   dataType() {
@@ -33,6 +33,7 @@ export const scammers = pgTable(
     tags: jsonb('tags').$type<ScamTag[]>().notNull().default([]),
     linkedWallets: jsonb('linked_wallets').$type<LinkedWallet[]>().notNull().default([]),
     ruggedTokens: jsonb('rugged_tokens').$type<RuggedToken[]>().notNull().default([]),
+    relatedLinks: jsonb('related_links').$type<RelatedLink[]>().notNull().default([]),
     totalEstimatedStolenUsd: integer('total_estimated_stolen_usd').notNull().default(0),
     trustState: trustStateEnum('trust_state').notNull().default('yellow'),
     severity: scammerSeverityEnum('severity').notNull().default('high'),

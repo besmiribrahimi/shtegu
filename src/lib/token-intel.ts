@@ -26,6 +26,8 @@ export interface RugCheckSummary {
   score: number;
   scoreNormalised: number;
   lpLockedPct: number | null;
+  creator: string | null;
+  insidersDetected: number | null;
   risks: RugCheckRisk[];
 }
 
@@ -186,8 +188,8 @@ export async function fetchTokenIntel(rawCa: string, chain: TokenChain): Promise
 
   const rugCheckPromise: Promise<RugCheckSummary | null> =
     chain === 'SOL'
-      ? fetch(`https://api.rugcheck.xyz/v1/tokens/${encodeURIComponent(ca)}/report/summary`, {
-          signal: AbortSignal.timeout(4000),
+      ? fetch(`https://api.rugcheck.xyz/v1/tokens/${encodeURIComponent(ca)}/report`, {
+          signal: AbortSignal.timeout(4500),
           headers: { Accept: 'application/json' },
         })
           .then(async (r) => {
@@ -196,6 +198,8 @@ export async function fetchTokenIntel(rawCa: string, chain: TokenChain): Promise
               score?: number;
               score_normalised?: number;
               lpLockedPct?: number;
+              creator?: string | null;
+              graphInsidersDetected?: number;
               risks?: Array<{ name?: string; level?: string; description?: string; score?: number }>;
             };
             if (typeof raw.score !== 'number' && typeof raw.score_normalised !== 'number') {
@@ -205,6 +209,9 @@ export async function fetchTokenIntel(rawCa: string, chain: TokenChain): Promise
               score: raw.score ?? 0,
               scoreNormalised: raw.score_normalised ?? 0,
               lpLockedPct: typeof raw.lpLockedPct === 'number' ? raw.lpLockedPct : null,
+              creator: typeof raw.creator === 'string' && raw.creator.length >= 32 ? raw.creator : null,
+              insidersDetected:
+                typeof raw.graphInsidersDetected === 'number' ? raw.graphInsidersDetected : null,
               risks: (raw.risks ?? []).slice(0, 6).map((risk) => ({
                 name: risk.name ?? 'Risk Flag',
                 level: risk.level ?? 'info',

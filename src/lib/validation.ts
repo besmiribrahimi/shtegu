@@ -93,6 +93,28 @@ export const ruggedTokenSchema = z.object({
     }),
   ruggedAt: z.string().trim().max(32).optional(),
   txHash: z.string().trim().max(128).optional(),
+  xUrl: z
+    .string()
+    .trim()
+    .max(300)
+    .optional()
+    .refine((v) => !v || Boolean(parseSafeArchiveUrl(v)), 'Invalid token X URL.'),
+  telegramUrl: z
+    .string()
+    .trim()
+    .max(300)
+    .optional()
+    .refine((v) => !v || Boolean(parseSafeArchiveUrl(v)), 'Invalid token Telegram URL.'),
+});
+
+export const relatedLinkSchema = z.object({
+  label: z.string().trim().min(1).max(64),
+  url: z
+    .string()
+    .trim()
+    .max(300)
+    .refine((v) => Boolean(parseSafeArchiveUrl(v)), 'Related link must use an approved https:// host.'),
+  kind: z.enum(['x', 'telegram', 'website', 'other']).optional(),
 });
 
 export const submitReportSchema = z.object({
@@ -217,5 +239,6 @@ export const adminPatchScammerSchema = z.object({
   tags: z.array(z.enum(SCAM_TAGS)).max(6).optional(),
   linkedWallets: z.array(linkedWalletSchema).max(20).optional(),
   ruggedTokens: z.array(ruggedTokenSchema).max(30).optional(),
+  relatedLinks: z.array(relatedLinkSchema).max(16).optional(),
   reportAction: z.enum(['approve_all', 'reject_all']).optional(),
 });

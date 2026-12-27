@@ -52,6 +52,12 @@ export interface LinkedWallet {
   estimatedStolenUsd?: number;
 }
 
+export interface RelatedLink {
+  label: string;
+  url: string;
+  kind?: 'x' | 'telegram' | 'website' | 'other';
+}
+
 export interface RuggedToken {
   name: string;
   ticker: string;
@@ -61,6 +67,8 @@ export interface RuggedToken {
   estimatedStolenUsd?: number;
   ruggedAt?: string;
   txHash?: string;
+  xUrl?: string;
+  telegramUrl?: string;
 }
 
 function sanitizeSafeUrl(raw: string, fallback: string): string {
