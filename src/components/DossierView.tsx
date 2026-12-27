@@ -274,6 +274,8 @@ export function DossierView({ profile }: DossierViewProps) {
   const buyPct =
     totalWindowTxns > 0 ? Math.round((activeWindowStats.buys / totalWindowTxns) * 100) : 50;
   const sev = formatSeverityLabel(profile.severity);
+  const hasOnChainAssets =
+    profile.ruggedTokens.length > 0 || profile.linkedWallets.length > 0;
 
   return (
     <div className="space-y-6">
@@ -576,6 +578,26 @@ export function DossierView({ profile }: DossierViewProps) {
 
       {/* ZONE 3: ON-CHAIN TOKENS, LINKED WALLETS & LIVE TELEMETRY INSPECTOR */}
       <section id="onchain" className="space-y-3">
+        {!hasOnChainAssets ? (
+          <div className="glass-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-[#09090B]">
+                <Wallet className="w-3.5 h-3.5 text-[#52525B]" />
+                <span>On-Chain Wallet / Token Attribution Pending</span>
+              </div>
+              <p className="text-xs text-[#52525B]">
+                No wallet addresses or token contract addresses have been linked to @{profile.currentHandle} yet.
+              </p>
+            </div>
+            <Link
+              href={`/submit?handle=${encodeURIComponent(profile.currentHandle)}`}
+              className="px-4 py-2 rounded-full bg-[#09090B] text-white text-xs font-mono hover:bg-zinc-800 transition-colors shrink-0"
+            >
+              Submit Wallet / CA →
+            </Link>
+          </div>
+        ) : (
+          <>
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
             <Activity className="w-4 h-4 text-[#09090B]" />
@@ -1236,6 +1258,8 @@ export function DossierView({ profile }: DossierViewProps) {
             )}
           </div>
         </div>
+          </>
+        )}
       </section>
     </div>
   );

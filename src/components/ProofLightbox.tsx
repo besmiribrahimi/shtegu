@@ -43,7 +43,11 @@ export function ProofLightbox({
   return (
     <>
       {layout === 'feature' ? (
-        <div className="space-y-2.5">
+        <div
+          className={`grid gap-2.5 ${
+            images.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
+          }`}
+        >
           {images.map((filename, idx) => {
             const src = `${basePath}/${encodeURIComponent(filename)}`;
             return (
@@ -57,7 +61,7 @@ export function ProofLightbox({
                 <img
                   src={src}
                   alt={`Verified proof screenshot ${idx + 1}`}
-                  className="max-h-[420px] w-full rounded-xl object-contain transition-transform duration-200 group-hover:scale-[1.01]"
+                  className="max-h-[380px] w-full rounded-xl object-contain transition-transform duration-200 group-hover:scale-[1.01]"
                 />
                 <span className="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 border border-zinc-200 text-[11px] font-mono text-[#09090B] shadow-sm opacity-90 group-hover:opacity-100 transition-opacity">
                   <ZoomIn className="w-3.5 h-3.5" />
