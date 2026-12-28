@@ -21,7 +21,9 @@ const revokedJtis = globalForAuth.__revokedSessionJtis ?? new Set<string>();
 globalForAuth.__revokedSessionJtis = revokedJtis;
 
 function getSecret(): string | null {
-  const raw = process.env.ADMIN_SECRET?.trim();
+  const raw = process.env.ADMIN_SECRET?.trim()
+    .replace(/^['"]+|['"]+$/g, '')
+    .trim();
   if (!raw || raw.length < 16 || raw.startsWith('replace_with_')) return null;
   return raw;
 }

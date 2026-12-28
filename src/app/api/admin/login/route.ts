@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
       },
     }).catch(() => undefined);
 
-    return NextResponse.json({ error: 'Invalid access secret.' }, { status: 401 });
+    return NextResponse.json({ error: 'Invalid credentials.' }, { status: 401 });
   }
 
   const sessionToken = createAdminSessionToken(parsed.data.actor);

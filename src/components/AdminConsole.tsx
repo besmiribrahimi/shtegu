@@ -1204,7 +1204,6 @@ function QueueItemEditor({
 
 export function AdminConsole({ initialActor }: AdminConsoleProps) {
   const [actor, setActor] = useState<string | null>(initialActor);
-  const [loginActor, setLoginActor] = useState('');
   const [loginSecret, setLoginSecret] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
@@ -1336,7 +1335,7 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           secret: loginSecret,
-          actor: loginActor.trim() || 'mod-1',
+          actor: 'admin',
         }),
       });
       const data = (await res.json()) as { ok?: boolean; actor?: string; error?: string };
@@ -1344,7 +1343,7 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
         setLoginError(data.error ?? 'Authentication failed.');
         return;
       }
-      setActor(data.actor ?? 'mod-1');
+      setActor(data.actor ?? 'admin');
       setLoginSecret('');
     } catch {
       setLoginError('Network error.');
@@ -1360,11 +1359,11 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
 
   if (!actor) {
     return (
-      <div className="max-w-md mx-auto mt-16">
+      <div className="max-w-sm mx-auto mt-16">
         <form onSubmit={handleLogin} className="glass-card rounded-2xl p-6 space-y-4">
           <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#52525B]">
             <KeyRound className="w-4 h-4" />
-            <span>Admin Dashboard Login</span>
+            <span>Restricted Access</span>
           </div>
 
           {loginError && (
@@ -1373,38 +1372,24 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
             </div>
           )}
 
-          <div className="space-y-1">
-            <label className="block text-[11px] font-mono uppercase text-[#52525B]">
-              Operator Tag (Audit Log)
-            </label>
-            <input
-              type="text"
-              value={loginActor}
-              onChange={(e) => setLoginActor(e.target.value)}
-              placeholder="e.g. mod-1 or analyst-ai"
-              className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-mono text-[#09090B]"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label className="block text-[11px] font-mono uppercase text-[#52525B]">
-              Admin Secret
-            </label>
-            <input
-              type="password"
-              required
-              value={loginSecret}
-              onChange={(e) => setLoginSecret(e.target.value)}
-              className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-mono text-[#09090B]"
-            />
-          </div>
+          <input
+            type="password"
+            required
+            autoFocus
+            autoComplete="current-password"
+            aria-label="Access key"
+            value={loginSecret}
+            onChange={(e) => setLoginSecret(e.target.value)}
+            placeholder="••••••••••••"
+            className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs font-mono text-[#09090B]"
+          />
 
           <button
             type="submit"
             disabled={loggingIn}
-            className="w-full py-2 rounded-xl bg-[#09090B] text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50"
+            className="w-full py-2.5 rounded-xl bg-[#09090B] text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50"
           >
-            {loggingIn ? 'Verifying...' : 'Open Admin Dashboard'}
+            {loggingIn ? 'Checking...' : 'Continue'}
           </button>
         </form>
       </div>
@@ -1418,11 +1403,8 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
         <div className="flex items-center gap-2.5">
           <ShieldAlert className="w-4 h-4 text-[#09090B]" />
           <h1 className="text-base font-mono font-semibold text-[#09090B]">
-            Admin Review Dashboard
+            Review Console
           </h1>
-          <span className="px-2.5 py-0.5 rounded-full border border-zinc-200 bg-white text-[11px] font-mono text-[#52525B]">
-            operator: {actor}
-          </span>
         </div>
 
         <div className="flex items-center gap-2">

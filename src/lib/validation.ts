@@ -170,7 +170,7 @@ export const submitReportSchema = z.object({
 });
 
 export const adminLoginSchema = z.object({
-  secret: z.string().min(1, 'Access secret is required.'),
+  secret: z.string().min(1, 'Credentials are required.'),
   actor: z
     .string()
     .trim()
