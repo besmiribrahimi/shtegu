@@ -21,10 +21,10 @@ export type ScammerStatus = (typeof SCAMMER_STATUSES)[number];
 export const REPORT_STATUSES = ['pending', 'approved', 'rejected'] as const;
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 
-export const WALLET_CHAINS = ['SOL', 'BTC', 'ETH', 'BASE', 'ROBINHOOD'] as const;
+export const WALLET_CHAINS = ['SOL', 'BTC', 'BSC', 'ETH', 'BASE', 'ROBINHOOD'] as const;
 export type WalletChain = (typeof WALLET_CHAINS)[number];
 
-export const TOKEN_CHAINS = ['SOL', 'ROBINHOOD', 'ETH', 'BASE'] as const;
+export const TOKEN_CHAINS = ['SOL', 'BSC', 'ROBINHOOD', 'ETH', 'BASE'] as const;
 export type TokenChain = (typeof TOKEN_CHAINS)[number];
 
 export const WALLET_ROLES = [

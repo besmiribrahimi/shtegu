@@ -352,7 +352,7 @@ export function SubmitForm({
         <div className="flex items-center justify-between">
           <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase text-[#52525B]">
             <Wallet className="w-3.5 h-3.5" />
-            <span>Wallets (SOL, BTC, ETH, BASE, ROBINHOOD)</span>
+            <span>Wallets (SOL, BTC, BSC, ETH, BASE, ROBINHOOD)</span>
           </span>
           <button
             type="button"

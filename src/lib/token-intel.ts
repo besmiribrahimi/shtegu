@@ -98,6 +98,7 @@ interface GeckoTradeRaw {
 function mapDexChainToGeckoNetwork(chainId: string | undefined, fallback: TokenChain): string | null {
   const c = (chainId || '').toLowerCase();
   if (c === 'solana' || (!c && fallback === 'SOL')) return 'solana';
+  if (c === 'bsc' || (!c && fallback === 'BSC')) return 'bsc';
   if (c === 'ethereum' || (!c && fallback === 'ETH')) return 'eth';
   if (c === 'base' || (!c && fallback === 'BASE')) return 'base';
   return null;

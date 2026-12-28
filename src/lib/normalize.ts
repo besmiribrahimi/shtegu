@@ -126,6 +126,8 @@ export function getWalletExplorerUrl(chain: WalletChain, address: string): strin
       return `https://mempool.space/address/${enc}`;
     case 'SOL':
       return `https://solscan.io/account/${enc}`;
+    case 'BSC':
+      return `https://bscscan.com/address/${enc}`;
     case 'ETH':
       return `https://etherscan.io/address/${enc}`;
     case 'BASE':
@@ -150,6 +152,12 @@ export function getTokenExplorerLinks(chain: TokenChain, ca: string): ExplorerLi
         { label: 'DexScreener', url: `https://dexscreener.com/solana/${enc}` },
         { label: 'Bubblemaps', url: `https://app.bubblemaps.io/sol/token/${enc}` },
         { label: 'RugCheck', url: `https://rugcheck.xyz/tokens/${enc}` },
+      ];
+    case 'BSC':
+      return [
+        { label: 'BscScan', url: `https://bscscan.com/token/${enc}` },
+        { label: 'DexScreener', url: `https://dexscreener.com/bsc/${enc}` },
+        { label: 'Bubblemaps', url: `https://app.bubblemaps.io/bsc/token/${enc}` },
       ];
     case 'ROBINHOOD':
       return [
@@ -176,6 +184,8 @@ export function getTxExplorerUrl(chain: TokenChain, txHash: string): string {
   switch (chain) {
     case 'SOL':
       return `https://solscan.io/tx/${enc}`;
+    case 'BSC':
+      return `https://bscscan.com/tx/${enc}`;
     case 'ROBINHOOD':
       return `https://robinhoodchain.blockscout.com/tx/${enc}`;
     case 'ETH':

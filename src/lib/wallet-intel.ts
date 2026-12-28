@@ -176,7 +176,7 @@ async function fetchSolWalletIntel(address: string): Promise<WalletIntelResponse
 
 async function fetchEvmWalletIntel(
   address: string,
-  chain: 'ETH' | 'BASE' | 'ROBINHOOD'
+  chain: 'BSC' | 'ETH' | 'BASE' | 'ROBINHOOD'
 ): Promise<WalletIntelResponse> {
   const explorerUrl = getWalletExplorerUrl(chain, address);
 

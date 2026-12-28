@@ -41,6 +41,7 @@ const ALLOWED_ARCHIVE_HOSTS = new Set([
   'birdeye.so',
   'gmgn.ai',
   'shtegu.app',
+  'cedardaosecrets.com',
 ]);
 
 export function parseSafeArchiveUrl(raw: string): URL | null {

@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
 
   if (!address || !chain || !isValidWalletAddressForChain(chain, address)) {
     return NextResponse.json(
-      { error: 'Valid wallet ?address= and ?chain= (SOL|BTC|ETH|BASE|ROBINHOOD) required.' },
+      { error: 'Valid wallet ?address= and ?chain= (SOL|BTC|BSC|ETH|BASE|ROBINHOOD) required.' },
       { status: 400, headers: CORS_HEADERS }
     );
   }
