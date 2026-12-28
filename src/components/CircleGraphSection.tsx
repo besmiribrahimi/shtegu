@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -27,6 +27,134 @@ const VIEW_W = 1000;
 const VIEW_H = 700;
 const CENTER_X = VIEW_W / 2;
 const CENTER_Y = VIEW_H / 2;
+
+function ellipsePath(cx: number, cy: number, rx: number, ry: number): string {
+  return `M ${cx - rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx + rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx - rx} ${cy}`;
+}
+
+/**
+ * Lightweight 60fps ambient particle field floating across The Circle canvas.
+ */
+function AmbientParticleCanvas({ accentColor }: { accentColor: string }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    let animId = 0;
+    let width = 0;
+    let height = 0;
+
+    interface Particle {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      r: number;
+      alpha: number;
+      warm: boolean;
+    }
+
+    const particles: Particle[] = [];
+    const COUNT = 44;
+
+    const resize = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const rect = parent.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = Math.max(1, rect.width);
+      height = Math.max(1, rect.height);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (particles.length === 0) {
+        for (let i = 0; i < COUNT; i++) {
+          particles.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() - 0.5) * 0.55,
+            vy: (Math.random() - 0.5) * 0.55,
+            r: 1.2 + Math.random() * 1.9,
+            alpha: 0.18 + Math.random() * 0.35,
+            warm: i % 5 === 0,
+          });
+        }
+      }
+    };
+
+    resize();
+    const ro = new ResizeObserver(resize);
+    if (canvas.parentElement) ro.observe(canvas.parentElement);
+
+    const tick = () => {
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i]!;
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.x < 0) p.x = width;
+        if (p.x > width) p.x = 0;
+        if (p.y < 0) p.y = height;
+        if (p.y > height) p.y = 0;
+
+        // Draw subtle constellation bridges between nearby particles
+        for (let j = i + 1; j < particles.length; j++) {
+          const q = particles[j]!;
+          const dx = p.x - q.x;
+          const dy = p.y - q.y;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < 110 * 110) {
+            const linkAlpha = (1 - Math.sqrt(distSq) / 110) * 0.14;
+            ctx.strokeStyle = `rgba(24, 24, 27, ${linkAlpha.toFixed(3)})`;
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(q.x, q.y);
+            ctx.stroke();
+          }
+        }
+
+        ctx.fillStyle = p.warm
+          ? `rgba(239, 68, 68, ${Math.min(p.alpha + 0.12, 0.6)})`
+          : accentColor === '#09090B'
+            ? `rgba(24, 24, 27, ${p.alpha})`
+            : `rgba(217, 119, 6, ${p.alpha})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      animId = window.requestAnimationFrame(tick);
+    };
+
+    animId = window.requestAnimationFrame(tick);
+
+    return () => {
+      window.cancelAnimationFrame(animId);
+      ro.disconnect();
+    };
+  }, [accentColor]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="absolute inset-0 w-full h-full pointer-events-none"
+    />
+  );
+}
 
 function AvatarBadge({
   handle,
@@ -112,14 +240,17 @@ function CircleStage({
   const activeIdx = hoveredIdx ?? selectedIdx;
   const activeAssoc = activeIdx !== null ? associates[activeIdx] ?? null : null;
 
-  const nodes = useMemo(() => {
+  const { nodes, rx, ry, innerRx, innerRy, outerRingPath, innerRingPath } = useMemo(() => {
     const count = associates.length;
-    const rx = count > 10 ? 372 : 330;
-    const ry = count > 10 ? 252 : 225;
-    return associates.map((assoc, idx) => {
+    const outerRx = count > 10 ? 374 : 330;
+    const outerRy = count > 10 ? 254 : 225;
+    const inRx = Math.round(outerRx * 0.56);
+    const inRy = Math.round(outerRy * 0.56);
+
+    const mapped = associates.map((assoc, idx) => {
       const angle = (idx / Math.max(count, 1)) * Math.PI * 2 - Math.PI / 2;
-      const x = CENTER_X + Math.cos(angle) * rx;
-      const y = CENTER_Y + Math.sin(angle) * ry;
+      const x = CENTER_X + Math.cos(angle) * outerRx;
+      const y = CENTER_Y + Math.sin(angle) * outerRy;
       return {
         assoc,
         idx,
@@ -129,6 +260,16 @@ function CircleStage({
         topPct: (y / VIEW_H) * 100,
       };
     });
+
+    return {
+      nodes: mapped,
+      rx: outerRx,
+      ry: outerRy,
+      innerRx: inRx,
+      innerRy: inRy,
+      outerRingPath: ellipsePath(CENTER_X, CENTER_Y, outerRx, outerRy),
+      innerRingPath: ellipsePath(CENTER_X, CENTER_Y, inRx, inRy),
+    };
   }, [associates]);
 
   const accentStroke =
@@ -139,77 +280,196 @@ function CircleStage({
       {/* Interactive Radial Stage (Desktop / Tablet) */}
       <div
         key={replayKey}
-        className={`relative hidden sm:block w-full mx-auto overflow-hidden rounded-2xl border border-zinc-200/80 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.95)_0%,rgba(241,245,249,0.75)_72%,rgba(226,232,240,0.45)_100%)] ${
+        className={`relative hidden sm:block w-full mx-auto overflow-hidden rounded-2xl border border-zinc-200/80 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.96)_0%,rgba(241,245,249,0.78)_68%,rgba(226,232,240,0.52)_100%)] ${
           large ? 'h-[540px] lg:h-[600px]' : 'h-[470px] lg:h-[520px]'
         }`}
       >
+        {/* Ambient 60fps Drifting Particle Constellation Layer */}
+        <AmbientParticleCanvas accentColor={accentStroke} />
+
+        {/* Subtle Rotating Radar Sweep & Sonar Rings */}
+        <div
+          aria-hidden="true"
+          style={{
+            left: '50%',
+            top: '50%',
+            width: '820px',
+            height: '820px',
+            background:
+              'conic-gradient(from 0deg, rgba(239,68,68,0.08) 0deg, rgba(9,9,11,0.05) 38deg, transparent 88deg, transparent 360deg)',
+          }}
+          className="circle-sweep absolute rounded-full pointer-events-none"
+        />
+        <div
+          aria-hidden="true"
+          style={{ left: '50%', top: '50%', width: '540px', height: '540px' }}
+          className="circle-sonar-ring absolute rounded-full border border-zinc-900/15 pointer-events-none"
+        />
+        <div
+          aria-hidden="true"
+          style={{
+            left: '50%',
+            top: '50%',
+            width: '540px',
+            height: '540px',
+            animationDelay: '1.8s',
+          }}
+          className="circle-sonar-ring absolute rounded-full border border-rose-500/20 pointer-events-none"
+        />
+
         <svg
           viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
           preserveAspectRatio="none"
           className="absolute inset-0 w-full h-full pointer-events-none"
         >
-          {/* Subtle Concentric Orbital Rings */}
+          {/* Animated Inner & Outer Orbital Rings */}
           <ellipse
             cx={CENTER_X}
             cy={CENTER_Y}
-            rx={210}
-            ry={145}
+            rx={innerRx}
+            ry={innerRy}
             fill="none"
-            stroke="rgba(161, 161, 170, 0.22)"
+            stroke="rgba(113, 113, 122, 0.25)"
             strokeWidth="1.2"
-            strokeDasharray="4 6"
+            strokeDasharray="4 7"
+            className="circle-line-flow-reverse"
           />
           <ellipse
             cx={CENTER_X}
             cy={CENTER_Y}
-            rx={372}
-            ry={252}
+            rx={rx}
+            ry={ry}
             fill="none"
-            stroke="rgba(161, 161, 170, 0.26)"
-            strokeWidth="1.2"
-            strokeDasharray="6 8"
+            stroke="rgba(113, 113, 122, 0.28)"
+            strokeWidth="1.3"
+            strokeDasharray="6 9"
+            className="circle-line-flow"
           />
 
-          {/* Spoke Connections + Flowing Energy Packets */}
+          {/* Neighbor Perimeter Bridges Connecting Ring Members */}
+          {nodes.length > 2 &&
+            nodes.map((node, idx) => {
+              const next = nodes[(idx + 1) % nodes.length]!;
+              const touchesActive = activeIdx === idx || activeIdx === (idx + 1) % nodes.length;
+              return (
+                <line
+                  key={`ring-link-${idx}`}
+                  x1={node.x}
+                  y1={node.y}
+                  x2={next.x}
+                  y2={next.y}
+                  stroke={touchesActive ? 'rgba(9, 9, 11, 0.36)' : 'rgba(161, 161, 170, 0.2)'}
+                  strokeWidth={touchesActive ? 1.5 : 1}
+                  strokeDasharray="3 6"
+                  className="circle-line-flow"
+                />
+              );
+            })}
+
+          {/* Orbiting Ring Tracker Particles */}
+          {[0, 1, 2, 3, 4, 5].map((slot) => (
+            <circle
+              key={`outer-orbiter-${slot}`}
+              r={slot % 2 === 0 ? 3.2 : 2.5}
+              fill={slot % 2 === 0 ? '#EF4444' : accentStroke}
+              opacity={0.8}
+            >
+              <animateMotion
+                dur="22s"
+                begin={`-${(slot * 3.66).toFixed(2)}s`}
+                repeatCount="indefinite"
+                path={outerRingPath}
+              />
+            </circle>
+          ))}
+          {[0, 1, 2, 3].map((slot) => (
+            <circle
+              key={`inner-orbiter-${slot}`}
+              r={2.4}
+              fill="#09090B"
+              opacity={0.55}
+            >
+              <animateMotion
+                dur="15s"
+                begin={`-${(slot * 3.75).toFixed(2)}s`}
+                repeatCount="indefinite"
+                path={innerRingPath}
+                keyPoints="1;0"
+                keyTimes="0;1"
+                calcMode="linear"
+              />
+            </circle>
+          ))}
+
+          {/* Spoke Connections + Bi-Directional Signal Packets on EVERY Spoke */}
           {nodes.map((node) => {
             const isHighlighted = activeIdx === node.idx;
             const isDimmed = activeIdx !== null && !isHighlighted;
+            const outboundPath = `M ${CENTER_X} ${CENTER_Y} L ${node.x} ${node.y}`;
+            const inboundPath = `M ${node.x} ${node.y} L ${CENTER_X} ${CENTER_Y}`;
+            const baseDur = isHighlighted ? '1.25s' : `${2.1 + (node.idx % 4) * 0.28}s`;
+            const returnDur = isHighlighted ? '1.65s' : `${2.6 + (node.idx % 3) * 0.35}s`;
+
             return (
               <g
                 key={`spoke-${node.assoc.handle}-${node.idx}`}
-                style={{ opacity: isDimmed ? 0.24 : 1, transition: 'opacity 220ms ease' }}
+                style={{ opacity: isDimmed ? 0.34 : 1, transition: 'opacity 220ms ease' }}
               >
                 <line
                   x1={CENTER_X}
                   y1={CENTER_Y}
                   x2={node.x}
                   y2={node.y}
-                  stroke={isHighlighted ? accentStroke : 'rgba(113, 113, 122, 0.35)'}
-                  strokeWidth={isHighlighted ? 2.6 : 1.4}
+                  stroke={isHighlighted ? accentStroke : 'rgba(113, 113, 122, 0.32)'}
+                  strokeWidth={isHighlighted ? 2.6 : 1.35}
                 />
                 <line
                   x1={CENTER_X}
                   y1={CENTER_Y}
                   x2={node.x}
                   y2={node.y}
-                  stroke={isHighlighted ? accentStroke : 'rgba(9, 9, 11, 0.42)'}
-                  strokeWidth={isHighlighted ? 2.6 : 1.5}
-                  strokeDasharray="7 11"
+                  stroke={isHighlighted ? '#EF4444' : 'rgba(9, 9, 11, 0.45)'}
+                  strokeWidth={isHighlighted ? 2.4 : 1.5}
+                  strokeDasharray="6 10"
                   className="circle-line-flow"
                 />
-                {(isHighlighted || node.idx % 3 === 0) && (
-                  <circle
-                    r={isHighlighted ? 4.5 : 3}
-                    fill={isHighlighted ? '#EF4444' : accentStroke}
-                  >
-                    <animateMotion
-                      dur={isHighlighted ? '1.35s' : '2.8s'}
-                      begin={`${(node.idx * 0.14).toFixed(2)}s`}
-                      repeatCount="indefinite"
-                      path={`M ${CENTER_X} ${CENTER_Y} L ${node.x} ${node.y}`}
-                    />
-                  </circle>
-                )}
+
+                {/* Outbound Pulse (Hub -> Associate) */}
+                <circle
+                  r={isHighlighted ? 7.5 : 4.5}
+                  fill={isHighlighted ? 'rgba(239, 68, 68, 0.25)' : 'rgba(239, 68, 68, 0.14)'}
+                >
+                  <animateMotion
+                    dur={baseDur}
+                    begin={`${(node.idx * 0.19).toFixed(2)}s`}
+                    repeatCount="indefinite"
+                    path={outboundPath}
+                  />
+                </circle>
+                <circle
+                  r={isHighlighted ? 3.8 : 2.6}
+                  fill={isHighlighted ? '#EF4444' : '#09090B'}
+                >
+                  <animateMotion
+                    dur={baseDur}
+                    begin={`${(node.idx * 0.19).toFixed(2)}s`}
+                    repeatCount="indefinite"
+                    path={outboundPath}
+                  />
+                </circle>
+
+                {/* Return Echo Pulse (Associate -> Hub) */}
+                <circle
+                  r={isHighlighted ? 3 : 2}
+                  fill={isHighlighted ? '#09090B' : 'rgba(82, 82, 91, 0.72)'}
+                >
+                  <animateMotion
+                    dur={returnDur}
+                    begin={`${(0.6 + node.idx * 0.23).toFixed(2)}s`}
+                    repeatCount="indefinite"
+                    path={inboundPath}
+                  />
+                </circle>
               </g>
             );
           })}
@@ -239,7 +499,7 @@ function CircleStage({
           </a>
         </div>
 
-        {/* 14 Surrounding Associate Pop-In Nodes */}
+        {/* Surrounding Associate Pop-In Nodes */}
         {nodes.map((node) => {
           const isHighlighted = activeIdx === node.idx;
           const isDimmed = activeIdx !== null && !isHighlighted;
@@ -257,9 +517,9 @@ function CircleStage({
               }}
               className={`circle-node-pop absolute z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-mono transition-all cursor-pointer ${
                 isHighlighted
-                  ? 'z-30 bg-[#09090B] text-white border-[#09090B] shadow-lg ring-4 ring-zinc-900/10'
+                  ? 'z-30 bg-[#09090B] text-white border-[#09090B] shadow-lg ring-4 ring-rose-500/15'
                   : isDimmed
-                    ? 'bg-white/75 text-[#52525B] border-zinc-200/70 opacity-65'
+                    ? 'bg-white/80 text-[#52525B] border-zinc-200/70 opacity-75'
                     : 'bg-white/95 text-[#09090B] border-zinc-200/90 shadow-xs hover:border-[#09090B] hover:shadow-md'
               }`}
             >

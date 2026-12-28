@@ -76,10 +76,30 @@ body {
 @keyframes circleHubPulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(9, 9, 11, 0.22), 0 12px 32px rgba(9, 9, 11, 0.14);
+    box-shadow: 0 0 0 0 rgba(9, 9, 11, 0.24), 0 12px 32px rgba(9, 9, 11, 0.14);
   }
   50% {
-    box-shadow: 0 0 0 14px rgba(9, 9, 11, 0), 0 16px 36px rgba(9, 9, 11, 0.18);
+    box-shadow: 0 0 0 16px rgba(9, 9, 11, 0), 0 16px 38px rgba(9, 9, 11, 0.2);
+  }
+}
+
+@keyframes circleSonarExpand {
+  0% {
+    opacity: 0.48;
+    transform: translate(-50%, -50%) scale(0.18);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+}
+
+@keyframes circleSweepSpin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
   }
 }
 
@@ -88,9 +108,21 @@ body {
 }
 
 .circle-line-flow {
-  animation: circleLineFlow 1.6s linear infinite;
+  animation: circleLineFlow 1.4s linear infinite;
+}
+
+.circle-line-flow-reverse {
+  animation: circleLineFlow 2.1s linear infinite reverse;
 }
 
 .circle-hub-pulse {
-  animation: circleHubPulse 2.6s ease-in-out infinite;
+  animation: circleHubPulse 2.4s ease-in-out infinite;
+}
+
+.circle-sonar-ring {
+  animation: circleSonarExpand 3.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.circle-sweep {
+  animation: circleSweepSpin 14s linear infinite;
 }
