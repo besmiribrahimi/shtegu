@@ -46,7 +46,7 @@ export function ProofLightbox({
         <div
           className={`grid gap-2.5 ${
             images.length >= 3
-              ? 'grid-cols-2 sm:grid-cols-3'
+              ? 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-9'
               : images.length === 2
                 ? 'grid-cols-1 sm:grid-cols-2'
                 : 'grid-cols-1'
@@ -54,27 +54,37 @@ export function ProofLightbox({
         >
           {images.map((filename, idx) => {
             const src = `${basePath}/${encodeURIComponent(filename)}`;
+            const isCompactGallery = images.length >= 3;
             return (
               <button
                 key={filename}
                 type="button"
                 onClick={() => setActiveIndex(idx)}
-                className="group relative w-full rounded-2xl overflow-hidden border border-zinc-200/90 bg-zinc-100/75 p-1.5 flex items-center justify-center hover:border-zinc-400 transition-all focus:outline-none"
+                title={`View proof screenshot ${idx + 1}`}
+                className={`group relative w-full rounded-2xl overflow-hidden border border-zinc-200/90 bg-zinc-100/75 flex items-center justify-center hover:border-zinc-400 transition-all focus:outline-none ${
+                  isCompactGallery ? 'p-1' : 'p-1.5'
+                }`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={src}
                   alt={`Verified proof screenshot ${idx + 1}`}
                   className={
-                    images.length >= 3
-                      ? 'h-32 sm:h-36 w-full rounded-xl object-cover transition-transform duration-200 group-hover:scale-[1.02]'
+                    isCompactGallery
+                      ? 'h-32 sm:h-36 w-full rounded-xl object-cover transition-transform duration-200 group-hover:scale-[1.03]'
                       : 'max-h-[380px] w-full rounded-xl object-contain transition-transform duration-200 group-hover:scale-[1.01]'
                   }
                 />
-                <span className="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 border border-zinc-200 text-[11px] font-mono text-[#09090B] shadow-sm opacity-90 group-hover:opacity-100 transition-opacity">
-                  <ZoomIn className="w-3.5 h-3.5" />
-                  <span>Enlarge</span>
-                </span>
+                {isCompactGallery ? (
+                  <span className="absolute bottom-2 right-2 p-1 rounded-md bg-white/90 border border-zinc-200 text-[#09090B] shadow-xs opacity-80 group-hover:opacity-100 transition-opacity">
+                    <ZoomIn className="w-3 h-3" />
+                  </span>
+                ) : (
+                  <span className="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 border border-zinc-200 text-[11px] font-mono text-[#09090B] shadow-sm opacity-90 group-hover:opacity-100 transition-opacity">
+                    <ZoomIn className="w-3.5 h-3.5" />
+                    <span>Enlarge</span>
+                  </span>
+                )}
               </button>
             );
           })}

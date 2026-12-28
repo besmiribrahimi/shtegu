@@ -383,7 +383,7 @@ export function DossierView({ profile }: DossierViewProps) {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-zinc-200/90 bg-white/90 font-mono text-[11px] font-medium text-[#09090B] hover:bg-[#09090B] hover:text-white hover:border-[#09090B] transition-colors"
                   >
-                    <span>Credited to @{reporter}</span>
+                    <span>{`Credited to @${reporter}`}</span>
                     <ExternalLink className="w-2.5 h-2.5" />
                   </a>
                 ))}
@@ -494,6 +494,7 @@ export function DossierView({ profile }: DossierViewProps) {
           <div className="space-y-4">
             {profile.reports.map((rep, idx) => {
               const hasImages = rep.proofImages.length > 0;
+              const useFullWidthGallery = rep.proofImages.length >= 3;
               const safeArchive = rep.archiveUrl ? parseSafeArchiveUrl(rep.archiveUrl) : null;
               const matchedToken = rep.txidOrCa
                 ? profile.ruggedTokens.find(
@@ -505,9 +506,13 @@ export function DossierView({ profile }: DossierViewProps) {
               return (
                 <article
                   key={rep.id}
-                  className="glass-card rounded-3xl p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+                  className="glass-card rounded-3xl p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
                 >
-                  <div className={`${hasImages ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-4`}>
+                  <div
+                    className={`${
+                      hasImages && !useFullWidthGallery ? 'lg:col-span-7' : 'lg:col-span-12'
+                    } space-y-4`}
+                  >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="px-2.5 py-1 rounded-full bg-[#09090B] text-white font-mono text-[11px] font-medium">
@@ -523,7 +528,7 @@ export function DossierView({ profile }: DossierViewProps) {
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-zinc-200 bg-white text-[#09090B] font-mono text-[11px] font-medium hover:bg-[#09090B] hover:text-white hover:border-[#09090B] transition-colors"
                           >
-                            <span>Credited to @{rep.reportedBy.replace(/^@+/, '')}</span>
+                            <span>{`Credited to @${rep.reportedBy.replace(/^@+/, '')}`}</span>
                             <ExternalLink className="w-2.5 h-2.5" />
                           </a>
                         )}
@@ -599,7 +604,12 @@ export function DossierView({ profile }: DossierViewProps) {
                   </div>
 
                   {hasImages && (
-                    <div className="lg:col-span-5">
+                    <div className={useFullWidthGallery ? 'lg:col-span-12 space-y-2' : 'lg:col-span-5'}>
+                      {useFullWidthGallery && (
+                        <div className="text-[11px] font-mono uppercase tracking-wider text-[#52525B]">
+                          Attached Chart &amp; Evidence Screenshots ({rep.proofImages.length})
+                        </div>
+                      )}
                       <ProofLightbox images={rep.proofImages} layout="feature" />
                     </div>
                   )}
