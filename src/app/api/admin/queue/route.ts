@@ -1,10 +1,12 @@
-import { desc } from 'drizzle-orm';
+import { count, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { db, reports, scammers } from '@/db';
 import { getAdminSession, isAdminEnabled } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
+
+const MAX_QUEUE_ITEMS = 200;
 
 export async function GET(req: NextRequest) {
   if (!isAdminEnabled()) {
@@ -20,17 +22,59 @@ export async function GET(req: NextRequest) {
   const validStatus =
     statusParam === 'verified' || statusParam === 'rejected' ? statusParam : 'pending';
 
-  const allScammers = await db.select().from(scammers).orderBy(desc(scammers.updatedAt));
-  const allReports = await db.select().from(reports).orderBy(desc(reports.createdAt));
+  const pendingPredicate = or(
+    eq(scammers.status, 'pending'),
+    sql`EXISTS (
+      SELECT 1 FROM ${reports}
+      WHERE ${reports.scammerId} = ${scammers.id}
+        AND ${reports.status} = 'pending'
+    )`
+  );
 
-  const reportsByScammer = new Map<string, typeof allReports>();
-  for (const r of allReports) {
+  const activePredicate =
+    validStatus === 'verified'
+      ? eq(scammers.status, 'verified')
+      : validStatus === 'rejected'
+        ? eq(scammers.status, 'rejected')
+        : pendingPredicate;
+
+  const [
+    pendingCountRows,
+    verifiedCountRows,
+    rejectedCountRows,
+    pendingReportCountRows,
+    selectedScammers,
+  ] = await Promise.all([
+    db.select({ value: count() }).from(scammers).where(pendingPredicate),
+    db.select({ value: count() }).from(scammers).where(eq(scammers.status, 'verified')),
+    db.select({ value: count() }).from(scammers).where(eq(scammers.status, 'rejected')),
+    db.select({ value: count() }).from(reports).where(eq(reports.status, 'pending')),
+    db
+      .select()
+      .from(scammers)
+      .where(activePredicate)
+      .orderBy(desc(scammers.updatedAt))
+      .limit(MAX_QUEUE_ITEMS),
+  ]);
+
+  const scammerIds = selectedScammers.map((s) => s.id);
+  const relatedReports =
+    scammerIds.length > 0
+      ? await db
+          .select()
+          .from(reports)
+          .where(inArray(reports.scammerId, scammerIds))
+          .orderBy(desc(reports.createdAt))
+      : [];
+
+  const reportsByScammer = new Map<string, typeof relatedReports>();
+  for (const r of relatedReports) {
     const list = reportsByScammer.get(r.scammerId) ?? [];
     list.push(r);
     reportsByScammer.set(r.scammerId, list);
   }
 
-  const enriched = allScammers.map((s) => ({
+  const items = selectedScammers.map((s) => ({
     ...s,
     createdAt: s.createdAt.toISOString(),
     updatedAt: s.updatedAt.toISOString(),
@@ -40,26 +84,14 @@ export async function GET(req: NextRequest) {
     })),
   }));
 
-  const pendingItems = enriched.filter(
-    (s) => s.status === 'pending' || s.reports.some((r) => r.status === 'pending')
-  );
-  const verifiedItems = enriched.filter((s) => s.status === 'verified');
-  const rejectedItems = enriched.filter((s) => s.status === 'rejected');
-
-  const items =
-    validStatus === 'verified'
-      ? verifiedItems
-      : validStatus === 'rejected'
-        ? rejectedItems
-        : pendingItems;
-
   return NextResponse.json({
     actor: session.actor,
     status: validStatus,
     counts: {
-      pending: pendingItems.length,
-      verified: verifiedItems.length,
-      rejected: rejectedItems.length,
+      pending: Number(pendingCountRows[0]?.value ?? 0),
+      verified: Number(verifiedCountRows[0]?.value ?? 0),
+      rejected: Number(rejectedCountRows[0]?.value ?? 0),
+      pendingReports: Number(pendingReportCountRows[0]?.value ?? 0),
     },
     items,
   });
