@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
+import { AmbientBackgroundParticles } from '@/components/AmbientBackgroundParticles';
 import { getSiteConfig } from '@/lib/constants';
 
 const inter = Inter({
@@ -48,7 +49,8 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <body className="min-h-screen ambient-bg text-[#09090B] font-sans antialiased">
-        {children}
+        <AmbientBackgroundParticles />
+        <div className="relative z-10">{children}</div>
       </body>
     </html>
   );
