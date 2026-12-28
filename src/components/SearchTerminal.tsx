@@ -11,6 +11,7 @@ import {
   History,
   Loader2,
   Search,
+  ShieldPlus,
   Wallet,
   X,
 } from 'lucide-react';
@@ -117,6 +118,31 @@ export function SearchTerminal() {
           </button>
         </div>
       </form>
+
+      {!result && !error && (
+        <div className="glass-card rounded-2xl px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 text-left">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 p-1.5 rounded-xl bg-zinc-100 border border-zinc-200/80 text-[#09090B] shrink-0">
+              <ShieldPlus className="w-4 h-4" />
+            </span>
+            <div className="space-y-0.5">
+              <p className="text-xs font-medium text-[#09090B]">
+                We&apos;re just getting started — help us grow the database.
+              </p>
+              <p className="text-xs text-[#52525B]">
+                Know a rugger, drainer, or scammer? Submit a report with proof to help protect the community.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/submit"
+            className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-zinc-200 bg-white text-xs font-mono text-[#09090B] hover:border-zinc-400 hover:bg-zinc-50 transition-colors"
+          >
+            <span>Report a Scammer</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      )}
 
       {error && (
         <div className="glass-card rounded-2xl border-amber-400/50 bg-amber-50/70 p-4 text-left text-xs text-amber-900 font-mono">

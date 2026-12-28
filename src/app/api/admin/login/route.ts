@@ -1,9 +1,12 @@
+import { and, count, eq, gte } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { auditLogs, db } from '@/db';
 import { writeAuditLog } from '@/lib/audit';
 import {
   ADMIN_COOKIE_NAME,
   createAdminSessionToken,
+  getAdminCookieOptions,
   isAdminEnabled,
   verifyAdminSecret,
 } from '@/lib/auth';
@@ -16,6 +19,10 @@ import {
 } from '@/lib/rate-limit';
 import { adminLoginSchema } from '@/lib/validation';
 
+const LOGIN_WINDOW_MS = 15 * 60_000;
+const MAX_IP_FAILURES = 10;
+const MAX_GLOBAL_FAILURES = 30;
+
 export async function POST(req: NextRequest) {
   if (!isAdminEnabled()) {
     return NextResponse.json({ error: 'Not found.' }, { status: 404 });
@@ -25,9 +32,44 @@ export async function POST(req: NextRequest) {
   }
 
   const ipHash = hashClientIp(getClientIp(req));
-  const rate = checkSlidingWindowRateLimit(`api:admin_login:${ipHash}`, 10, 15 * 60_000);
+  const ipKey = ipHash.slice(0, 32);
+
+  const rate = checkSlidingWindowRateLimit(`api:admin_login:${ipKey}`, MAX_IP_FAILURES, LOGIN_WINDOW_MS);
   if (!rate.allowed) {
     return rateLimitErrorResponse(rate.retryAfterSec);
+  }
+
+  try {
+    const windowStart = new Date(Date.now() - LOGIN_WINDOW_MS);
+    const [ipFailures, globalFailures] = await Promise.all([
+      db
+        .select({ value: count() })
+        .from(auditLogs)
+        .where(
+          and(
+            eq(auditLogs.action, 'MOD_LOGIN_FAILED'),
+            eq(auditLogs.targetId, ipKey),
+            gte(auditLogs.createdAt, windowStart)
+          )
+        ),
+      db
+        .select({ value: count() })
+        .from(auditLogs)
+        .where(and(eq(auditLogs.action, 'MOD_LOGIN_FAILED'), gte(auditLogs.createdAt, windowStart))),
+    ]);
+
+    if (
+      Number(ipFailures[0]?.value ?? 0) >= MAX_IP_FAILURES ||
+      Number(globalFailures[0]?.value ?? 0) >= MAX_GLOBAL_FAILURES
+    ) {
+      return rateLimitErrorResponse(Math.ceil(LOGIN_WINDOW_MS / 1000));
+    }
+  } catch (err) {
+    console.error('[api/admin/login] Rate-limit query failed:', err);
+    return NextResponse.json(
+      { error: 'Authentication temporarily unavailable. Please retry shortly.' },
+      { status: 503 }
+    );
   }
 
   let body: unknown;
@@ -47,34 +89,29 @@ export async function POST(req: NextRequest) {
 
   if (!verifyAdminSecret(parsed.data.secret)) {
     await writeAuditLog({
-      actor: parsed.data.actor,
+      actor: 'unauthenticated',
       action: 'MOD_LOGIN_FAILED',
-      details: { ipHash: ipHash.slice(0, 12) },
+      targetId: ipKey,
+      details: {
+        attemptedActor: parsed.data.actor,
+        ipHashPrefix: ipHash.slice(0, 12),
+      },
     }).catch(() => undefined);
 
     return NextResponse.json({ error: 'Invalid access secret.' }, { status: 401 });
   }
 
-  const token = createAdminSessionToken(parsed.data.actor);
+  const sessionToken = createAdminSessionToken(parsed.data.actor);
 
   await writeAuditLog({
     actor: parsed.data.actor,
     action: 'MOD_LOGIN_SUCCESS',
-    details: { ipHash: ipHash.slice(0, 12) },
+    targetId: sessionToken.jti,
+    details: { ipHashPrefix: ipHash.slice(0, 12) },
   }).catch(() => undefined);
 
-  const isHttps =
-    req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim() === 'https' ||
-    req.nextUrl.protocol === 'https:';
-
   const res = NextResponse.json({ ok: true, actor: parsed.data.actor });
-  res.cookies.set(ADMIN_COOKIE_NAME, token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: isHttps,
-    path: '/',
-    maxAge: 60 * 60 * 24 * 7,
-  });
+  res.cookies.set(ADMIN_COOKIE_NAME, sessionToken.token, getAdminCookieOptions(false));
 
   return res;
 }

@@ -242,3 +242,30 @@ export const adminPatchScammerSchema = z.object({
   relatedLinks: z.array(relatedLinkSchema).max(16).optional(),
   reportAction: z.enum(['approve_all', 'reject_all']).optional(),
 });
+
+export const adminReviewReportSchema = z.object({
+  action: z.enum(['approve', 'reject', 'reopen']),
+  verifyDossier: z.boolean().optional(),
+  mergeEvidence: z.boolean().optional().default(true),
+  trustState: z.enum(TRUST_STATES).optional(),
+  severity: z.enum(SEVERITIES).optional(),
+  xUserId: z
+    .string()
+    .trim()
+    .max(24)
+    .nullable()
+    .optional()
+    .transform((v, ctx) => {
+      if (v === undefined) return undefined;
+      if (v === null || v === '') return null;
+      if (!/^\d{4,22}$/.test(v)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Permanent X User ID must be 4-22 digits.',
+        });
+        return z.NEVER;
+      }
+      return v;
+    }),
+  rejectPendingDossier: z.boolean().optional(),
+});
