@@ -1,7 +1,13 @@
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { db, reports, scammers, type ReportRow, type ScammerRow } from '@/db';
 import { fetchBtcAddressIntel, fetchBtcTxIntel, type BtcLiveIntel } from '@/lib/btc';
-import type { LinkedWallet, RelatedLink, RuggedToken, TrustState } from '@/lib/constants';
+import type {
+  AssociateAccount,
+  LinkedWallet,
+  RelatedLink,
+  RuggedToken,
+  TrustState,
+} from '@/lib/constants';
 import { parseLookupQuery, type QueryKind } from '@/lib/normalize';
 import { fetchTokenLiveMeta, type TokenLiveMeta } from '@/lib/token-meta';
 import { isValidUuid } from '@/lib/validation';
@@ -28,6 +34,7 @@ export interface PublicScammerProfile {
   linkedWallets: LinkedWallet[];
   ruggedTokens: RuggedToken[];
   relatedLinks: RelatedLink[];
+  associates: AssociateAccount[];
   totalEstimatedStolenUsd: number;
   trustState: TrustState;
   severity: string;
@@ -58,6 +65,7 @@ export interface LookupResult {
   normalizedQuery: string | null;
   queryKind: QueryKind | null;
   profile: PublicScammerProfile | null;
+  matchedAssociate: string | null;
   btcIntel: BtcLiveIntel | null;
   tokenIntel: TokenLiveMeta | null;
 }
@@ -87,6 +95,7 @@ function serializeScammer(s: ScammerRow, approvedReports: ReportRow[]): PublicSc
     linkedWallets: s.linkedWallets ?? [],
     ruggedTokens: s.ruggedTokens ?? [],
     relatedLinks: s.relatedLinks ?? [],
+    associates: s.associates ?? [],
     totalEstimatedStolenUsd: s.totalEstimatedStolenUsd ?? 0,
     trustState: s.trustState,
     severity: s.severity,
@@ -115,7 +124,23 @@ async function findVerifiedByHandle(handle: string): Promise<ScammerRow | null> 
       )
     )
     .limit(1);
-  return byHistory[0] ?? null;
+  if (byHistory[0]) return byHistory[0];
+
+  const byAssociate = await db
+    .select()
+    .from(scammers)
+    .where(
+      and(
+        eq(scammers.status, 'verified'),
+        sql`EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements(${scammers.associates}) AS a
+          WHERE lower(a->>'handle') = lower(${handle})
+        )`
+      )
+    )
+    .limit(1);
+  return byAssociate[0] ?? null;
 }
 
 async function findVerifiedByWalletOrTokenOrTx(normalizedValue: string): Promise<ScammerRow | null> {
@@ -191,6 +216,7 @@ export async function lookupIntelligence(rawQuery: string): Promise<LookupResult
       normalizedQuery: null,
       queryKind: null,
       profile: null,
+      matchedAssociate: null,
       btcIntel: null,
       tokenIntel: null,
     };
@@ -216,7 +242,15 @@ export async function lookupIntelligence(rawQuery: string): Promise<LookupResult
     const rows = await db
       .select()
       .from(scammers)
-      .where(and(eq(scammers.status, 'verified'), eq(scammers.xUserId, parsed.normalized)))
+      .where(
+        and(
+          eq(scammers.status, 'verified'),
+          sql`(${scammers.xUserId} = ${parsed.normalized} OR EXISTS (
+            SELECT 1 FROM jsonb_array_elements(${scammers.associates}) AS a
+            WHERE a->>'xUserId' = ${parsed.normalized}
+          ))`
+        )
+      )
       .limit(1);
     matchedScammer = rows[0] ?? null;
   } else {
@@ -224,6 +258,7 @@ export async function lookupIntelligence(rawQuery: string): Promise<LookupResult
   }
 
   let profile: PublicScammerProfile | null = null;
+  let matchedAssociate: string | null = null;
   if (matchedScammer) {
     const approvedReports = await db
       .select()
@@ -231,6 +266,20 @@ export async function lookupIntelligence(rawQuery: string): Promise<LookupResult
       .where(and(eq(reports.scammerId, matchedScammer.id), eq(reports.status, 'approved')))
       .orderBy(desc(reports.createdAt));
     profile = serializeScammer(matchedScammer, approvedReports);
+
+    if (parsed.kind === 'handle') {
+      const qLower = parsed.normalized.toLowerCase();
+      const isDirect =
+        profile.currentHandle.toLowerCase() === qLower ||
+        profile.handleHistory.some((h) => h.toLowerCase() === qLower);
+      if (!isDirect) {
+        const assoc = profile.associates.find((a) => a.handle.toLowerCase() === qLower);
+        if (assoc) matchedAssociate = assoc.handle;
+      }
+    } else if (parsed.kind === 'x_user_id' && profile.xUserId !== parsed.normalized) {
+      const assoc = profile.associates.find((a) => a.xUserId === parsed.normalized);
+      if (assoc) matchedAssociate = assoc.handle;
+    }
   }
 
   const [btcIntel, tokenIntel] = await Promise.all([btcPromise, tokenPromise]);
@@ -242,6 +291,7 @@ export async function lookupIntelligence(rawQuery: string): Promise<LookupResult
     normalizedQuery: parsed.normalized,
     queryKind: parsed.kind,
     profile,
+    matchedAssociate,
     btcIntel,
     tokenIntel,
   };

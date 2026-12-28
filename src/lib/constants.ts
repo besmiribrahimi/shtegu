@@ -58,6 +58,12 @@ export interface RelatedLink {
   kind?: 'x' | 'telegram' | 'website' | 'other';
 }
 
+export interface AssociateAccount {
+  handle: string;
+  label?: string;
+  xUserId?: string | null;
+}
+
 export interface RuggedToken {
   name: string;
   ticker: string;

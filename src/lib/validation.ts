@@ -119,6 +119,32 @@ export const relatedLinkSchema = z.object({
   kind: z.enum(['x', 'telegram', 'website', 'other']).optional(),
 });
 
+export const associateAccountSchema = z.object({
+  handle: z
+    .string()
+    .trim()
+    .min(1)
+    .max(100)
+    .transform((val, ctx) => {
+      const clean = normalizeXHandleDisplay(val);
+      if (!clean) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Associate must have a valid X handle.',
+        });
+        return z.NEVER;
+      }
+      return clean;
+    }),
+  label: z.string().trim().max(48).optional(),
+  xUserId: z
+    .string()
+    .trim()
+    .max(24)
+    .nullable()
+    .optional(),
+});
+
 export const submitReportSchema = z.object({
   submittedHandle: z
     .string()
@@ -260,6 +286,7 @@ export const adminPatchScammerSchema = z.object({
   linkedWallets: z.array(linkedWalletSchema).max(20).optional(),
   ruggedTokens: z.array(ruggedTokenSchema).max(30).optional(),
   relatedLinks: z.array(relatedLinkSchema).max(16).optional(),
+  associates: z.array(associateAccountSchema).max(60).optional(),
   reportAction: z.enum(['approve_all', 'reject_all']).optional(),
 });
 

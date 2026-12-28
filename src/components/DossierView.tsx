@@ -15,6 +15,7 @@ import {
   FileText,
   Globe,
   Loader2,
+  Orbit,
   Send,
   ShieldAlert,
   Users,
@@ -31,6 +32,7 @@ import {
 import type { TokenIntelResponse } from '@/lib/token-intel';
 import type { WalletIntelResponse } from '@/lib/wallet-intel';
 import { parseSafeArchiveUrl } from '@/lib/validation';
+import { CircleGraphSection } from './CircleGraphSection';
 import { ProofLightbox } from './ProofLightbox';
 import { TrustBadge } from './TrustBadge';
 
@@ -165,6 +167,7 @@ interface DossierViewProps {
 
 export function DossierView({ profile }: DossierViewProps) {
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [circleModalOpen, setCircleModalOpen] = useState(false);
 
   const [selected, setSelected] = useState<SelectedTarget>(() => {
     if (profile.ruggedTokens[0]) {
@@ -302,6 +305,16 @@ export function DossierView({ profile }: DossierViewProps) {
           </Link>
 
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+            {profile.associates.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setCircleModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#09090B]/20 bg-white text-[#09090B] font-medium hover:bg-[#09090B] hover:text-white transition-colors shadow-2xs"
+              >
+                <Orbit className="w-3.5 h-3.5" />
+                <span>{`The Circle (${profile.associates.length})`}</span>
+              </button>
+            )}
             {profile.reports.length > 0 && (
               <a
                 href="#evidence"
@@ -455,7 +468,21 @@ export function DossierView({ profile }: DossierViewProps) {
             ))}
           </div>
 
-          <div className="grid grid-cols-3 gap-2 shrink-0 text-center font-mono">
+          <div
+            className={`grid ${
+              profile.associates.length > 0 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
+            } gap-2 shrink-0 text-center font-mono`}
+          >
+            {profile.associates.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setCircleModalOpen(true)}
+                className="px-3 py-1.5 rounded-xl border border-zinc-200/80 bg-white/90 hover:border-[#09090B] transition-colors"
+              >
+                <div className="text-[10px] uppercase text-[#52525B]">The Circle</div>
+                <div className="text-sm font-bold text-[#09090B]">{profile.associates.length}</div>
+              </button>
+            )}
             <div className="px-3 py-1.5 rounded-xl border border-zinc-200/80 bg-white/75">
               <div className="text-[10px] uppercase text-[#52525B]">Tokens</div>
               <div className="text-sm font-bold text-[#09090B]">{profile.ruggedTokens.length}</div>
@@ -471,6 +498,19 @@ export function DossierView({ profile }: DossierViewProps) {
           </div>
         </div>
       </section>
+
+      {/* THE CIRCLE: ANIMATED RADIAL ASSOCIATE NETWORK */}
+      {profile.associates.length > 0 && (
+        <CircleGraphSection
+          centerHandle={profile.currentHandle}
+          centerXUserId={profile.xUserId}
+          trustState={profile.trustState}
+          associates={profile.associates}
+          isModalOpen={circleModalOpen}
+          onOpenModal={() => setCircleModalOpen(true)}
+          onCloseModal={() => setCircleModalOpen(false)}
+        />
+      )}
 
       {/* ZONE 2: VISUAL EVIDENCE & VERIFIED INCIDENT REPORTS */}
       <section id="evidence" className="space-y-3">

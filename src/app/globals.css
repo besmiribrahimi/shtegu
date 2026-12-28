@@ -48,3 +48,49 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@keyframes circleNodePop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.28);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes circleLineFlow {
+  0% {
+    stroke-dashoffset: 36;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes circleHubPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(9, 9, 11, 0.22), 0 12px 32px rgba(9, 9, 11, 0.14);
+  }
+  50% {
+    box-shadow: 0 0 0 14px rgba(9, 9, 11, 0), 0 16px 36px rgba(9, 9, 11, 0.18);
+  }
+}
+
+.circle-node-pop {
+  animation: circleNodePop 540ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.circle-line-flow {
+  animation: circleLineFlow 1.6s linear infinite;
+}
+
+.circle-hub-pulse {
+  animation: circleHubPulse 2.6s ease-in-out infinite;
+}

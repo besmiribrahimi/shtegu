@@ -159,6 +159,11 @@ export function SearchTerminal() {
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <TrustBadge state={profile.trustState} />
+                    {result.matchedAssociate && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-900 font-mono text-[11px] font-medium">
+                        Circle Associate: @{result.matchedAssociate}
+                      </span>
+                    )}
                     {profile.totalEstimatedStolenUsd > 0 && (
                       <span className="px-2.5 py-0.5 rounded-full bg-zinc-100 text-[#09090B] font-mono text-[11px] font-medium">
                         {formatUsd(profile.totalEstimatedStolenUsd)} est. stolen

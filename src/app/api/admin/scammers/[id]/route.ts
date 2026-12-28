@@ -117,6 +117,7 @@ export async function PATCH(
       const nextWallets = input.linkedWallets ?? current.linkedWallets;
       const nextTokens = input.ruggedTokens ?? current.ruggedTokens;
       const nextRelatedLinks = input.relatedLinks ?? current.relatedLinks;
+      const nextAssociates = input.associates ?? current.associates;
       const nextStolenUsd = input.totalEstimatedStolenUsd ?? current.totalEstimatedStolenUsd;
       const nextTrustState = input.trustState ?? current.trustState;
       const nextSeverity = input.severity ?? current.severity;
@@ -156,6 +157,10 @@ export async function PATCH(
           const mergedRelated = [...(target.relatedLinks ?? []), ...(nextRelatedLinks ?? [])].filter(
             (item, idx, arr) => arr.findIndex((x) => x.url.toLowerCase() === item.url.toLowerCase()) === idx
           );
+          const mergedAssociates = [...(target.associates ?? []), ...(nextAssociates ?? [])].filter(
+            (item, idx, arr) =>
+              arr.findIndex((x) => x.handle.toLowerCase() === item.handle.toLowerCase()) === idx
+          );
 
           const [updatedTarget] = await tx
             .update(scammers)
@@ -166,6 +171,7 @@ export async function PATCH(
               linkedWallets: mergedWallets,
               ruggedTokens: mergedTokens,
               relatedLinks: mergedRelated,
+              associates: mergedAssociates,
               totalEstimatedStolenUsd: Math.max(target.totalEstimatedStolenUsd, nextStolenUsd),
               trustState: input.trustState ?? target.trustState,
               severity: input.severity ?? target.severity,
@@ -203,6 +209,7 @@ export async function PATCH(
           linkedWallets: nextWallets,
           ruggedTokens: nextTokens,
           relatedLinks: nextRelatedLinks,
+          associates: nextAssociates,
           totalEstimatedStolenUsd: nextStolenUsd,
           trustState: nextTrustState,
           severity: nextSeverity,
