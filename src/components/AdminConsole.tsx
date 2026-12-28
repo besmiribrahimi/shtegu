@@ -46,6 +46,7 @@ import { TrustBadge } from './TrustBadge';
 interface AdminReport {
   id: string;
   submittedHandle: string;
+  reportedBy?: string | null;
   scamType: string;
   description: string;
   archiveUrl: string | null;
@@ -153,8 +154,19 @@ function ReportEvidenceDetails({ report }: { report: AdminReport }) {
         {report.description}
       </p>
 
-      {(report.txidOrCa || safeArchive) && (
+      {(report.txidOrCa || safeArchive || report.reportedBy) && (
         <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+          {report.reportedBy && (
+            <a
+              href={`https://x.com/${encodeURIComponent(report.reportedBy.replace(/^@+/, ''))}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-zinc-200 bg-white text-[11px] text-[#09090B] hover:border-zinc-400 transition-colors"
+            >
+              <span>Credited to @{report.reportedBy.replace(/^@+/, '')}</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          )}
           {report.txidOrCa && (
             <div className="inline-flex items-center gap-1.5">
               <span className="text-[11px] uppercase text-[#52525B]">TX / CA:</span>
@@ -247,6 +259,7 @@ function ReportInboxCard({
     report.dossier.status === 'pending' ? 'black' : report.dossier.trustState
   );
   const [xUserId, setXUserId] = useState(report.dossier.xUserId ?? '');
+  const [reportedBy, setReportedBy] = useState(report.reportedBy ?? '');
   const [mergeEvidence, setMergeEvidence] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -269,6 +282,7 @@ function ReportInboxCard({
                 verifyDossier: Boolean(options?.verifyDossier),
                 trustState,
                 xUserId: xUserId.trim() || undefined,
+                reportedBy: reportedBy.trim() ? reportedBy.trim() : null,
               }
             : {}),
           ...(action === 'reject'
@@ -353,6 +367,17 @@ function ReportInboxCard({
               {report.scamType}
             </span>
             <TrustBadge state={report.dossier.trustState} />
+            {report.reportedBy && (
+              <a
+                href={`https://x.com/${encodeURIComponent(report.reportedBy.replace(/^@+/, ''))}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-zinc-200 bg-white text-[11px] font-mono text-[#09090B] hover:border-zinc-400"
+              >
+                <span>Credited to @{report.reportedBy.replace(/^@+/, '')}</span>
+                <ExternalLink className="w-2.5 h-2.5" />
+              </a>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#52525B]">
@@ -435,27 +460,40 @@ function ReportInboxCard({
               </div>
             </div>
 
-            <div className="sm:col-span-4 space-y-1">
+            <div className="sm:col-span-3 space-y-1">
               <label className="block text-[10px] font-mono uppercase text-[#52525B]">
-                Permanent X User ID (Optional)
+                Permanent X User ID
               </label>
               <input
                 type="text"
                 value={xUserId}
                 onChange={(e) => setXUserId(e.target.value)}
-                placeholder="Numeric ID (auto-merges if known)"
+                placeholder="Numeric ID (auto-merges)"
                 className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-[#09090B]"
               />
             </div>
 
-            <label className="sm:col-span-4 flex items-center gap-2 text-xs text-[#52525B] cursor-pointer pb-1">
+            <div className="sm:col-span-3 space-y-1">
+              <label className="block text-[10px] font-mono uppercase text-[#52525B]">
+                Credit X Handle
+              </label>
+              <input
+                type="text"
+                value={reportedBy}
+                onChange={(e) => setReportedBy(e.target.value)}
+                placeholder="@CryptoScamLens"
+                className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-[#09090B]"
+              />
+            </div>
+
+            <label className="sm:col-span-2 flex items-center gap-2 text-xs text-[#52525B] cursor-pointer pb-1">
               <input
                 type="checkbox"
                 checked={mergeEvidence}
                 onChange={(e) => setMergeEvidence(e.target.checked)}
                 className="rounded border-zinc-300"
               />
-              <span>Merge wallets &amp; CAs into dossier</span>
+              <span>Merge CAs</span>
             </label>
           </div>
         )}

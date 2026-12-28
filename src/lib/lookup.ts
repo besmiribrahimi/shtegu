@@ -9,6 +9,7 @@ import { isValidUuid } from '@/lib/validation';
 export interface PublicReportSummary {
   id: string;
   submittedHandle: string;
+  reportedBy: string | null;
   scamType: string;
   description: string;
   archiveUrl: string | null;
@@ -65,6 +66,7 @@ function serializeReport(r: ReportRow): PublicReportSummary {
   return {
     id: r.id,
     submittedHandle: r.submittedHandle,
+    reportedBy: r.reportedBy ?? null,
     scamType: r.scamType,
     description: r.description,
     archiveUrl: r.archiveUrl,

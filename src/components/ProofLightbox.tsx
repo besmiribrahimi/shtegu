@@ -45,7 +45,11 @@ export function ProofLightbox({
       {layout === 'feature' ? (
         <div
           className={`grid gap-2.5 ${
-            images.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
+            images.length >= 3
+              ? 'grid-cols-2 sm:grid-cols-3'
+              : images.length === 2
+                ? 'grid-cols-1 sm:grid-cols-2'
+                : 'grid-cols-1'
           }`}
         >
           {images.map((filename, idx) => {
@@ -55,13 +59,17 @@ export function ProofLightbox({
                 key={filename}
                 type="button"
                 onClick={() => setActiveIndex(idx)}
-                className="group relative w-full rounded-2xl overflow-hidden border border-zinc-200/90 bg-zinc-100/75 p-2 flex items-center justify-center hover:border-zinc-400 transition-all focus:outline-none"
+                className="group relative w-full rounded-2xl overflow-hidden border border-zinc-200/90 bg-zinc-100/75 p-1.5 flex items-center justify-center hover:border-zinc-400 transition-all focus:outline-none"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={src}
                   alt={`Verified proof screenshot ${idx + 1}`}
-                  className="max-h-[380px] w-full rounded-xl object-contain transition-transform duration-200 group-hover:scale-[1.01]"
+                  className={
+                    images.length >= 3
+                      ? 'h-32 sm:h-36 w-full rounded-xl object-cover transition-transform duration-200 group-hover:scale-[1.02]'
+                      : 'max-h-[380px] w-full rounded-xl object-contain transition-transform duration-200 group-hover:scale-[1.01]'
+                  }
                 />
                 <span className="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 border border-zinc-200 text-[11px] font-mono text-[#09090B] shadow-sm opacity-90 group-hover:opacity-100 transition-opacity">
                   <ZoomIn className="w-3.5 h-3.5" />

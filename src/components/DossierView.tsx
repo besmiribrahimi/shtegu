@@ -227,6 +227,17 @@ export function DossierView({ profile }: DossierViewProps) {
     return [...map.values()];
   }, [profile]);
 
+  const creditedReporters = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const rep of profile.reports) {
+      const clean = rep.reportedBy?.trim().replace(/^@+/, '');
+      if (clean && !seen.has(clean.toLowerCase())) {
+        seen.set(clean.toLowerCase(), clean);
+      }
+    }
+    return [...seen.values()];
+  }, [profile.reports]);
+
   useEffect(() => {
     if (!selected) return;
     let cancelled = false;
@@ -364,6 +375,18 @@ export function DossierView({ profile }: DossierViewProps) {
                   </strong>
                 </span>
                 {profile.xUserId && <CopyButton value={profile.xUserId} label="Copy ID" />}
+                {creditedReporters.map((reporter) => (
+                  <a
+                    key={`top-credit-${reporter.toLowerCase()}`}
+                    href={`https://x.com/${encodeURIComponent(reporter)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-zinc-200/90 bg-white/90 font-mono text-[11px] font-medium text-[#09090B] hover:bg-[#09090B] hover:text-white hover:border-[#09090B] transition-colors"
+                  >
+                    <span>Credited to @{reporter}</span>
+                    <ExternalLink className="w-2.5 h-2.5" />
+                  </a>
+                ))}
                 <span className="font-mono text-[11px] text-[#52525B]">
                   Updated {new Date(profile.updatedAt).toISOString().slice(0, 10)}
                 </span>
@@ -493,6 +516,17 @@ export function DossierView({ profile }: DossierViewProps) {
                         <span className="px-2.5 py-1 rounded-full border border-zinc-200 bg-white/85 font-mono text-[11px] text-[#52525B]">
                           Report #{idx + 1} · @{rep.submittedHandle}
                         </span>
+                        {rep.reportedBy && (
+                          <a
+                            href={`https://x.com/${encodeURIComponent(rep.reportedBy.replace(/^@+/, ''))}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-zinc-200 bg-white text-[#09090B] font-mono text-[11px] font-medium hover:bg-[#09090B] hover:text-white hover:border-[#09090B] transition-colors"
+                          >
+                            <span>Credited to @{rep.reportedBy.replace(/^@+/, '')}</span>
+                            <ExternalLink className="w-2.5 h-2.5" />
+                          </a>
+                        )}
                       </div>
                       <span className="font-mono text-xs text-[#52525B]">
                         {new Date(rep.createdAt).toISOString().slice(0, 10)}

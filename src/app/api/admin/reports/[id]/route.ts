@@ -119,9 +119,12 @@ export async function PATCH(
             ? 'rejected'
             : 'pending';
 
+      const nextReportedBy =
+        input.reportedBy === undefined ? report.reportedBy : input.reportedBy;
+
       await tx
         .update(reports)
-        .set({ status: nextReportStatus })
+        .set({ status: nextReportStatus, reportedBy: nextReportedBy })
         .where(eq(reports.id, report.id));
 
       let targetDossierId = dossier.id;

@@ -59,6 +59,7 @@ export interface ReportAlertPayload {
   reportId: string;
   scammerId: string;
   submittedHandle: string;
+  reportedBy?: string | null;
   scamType: string;
   description: string;
   txidOrCa: string | null;
@@ -148,6 +149,7 @@ export async function sendReportSubmittedAlert(payload: ReportAlertPayload): Pro
     `New community report queued for review on ${site.siteName}`,
     '',
     `Handle: @${payload.submittedHandle}`,
+    payload.reportedBy ? `Credited To: @${payload.reportedBy}` : null,
     `Category: ${payload.scamType}`,
     `Dossier ID: ${payload.scammerId}`,
     `Report ID: ${payload.reportId}`,
@@ -193,6 +195,7 @@ export async function sendReportSubmittedAlert(payload: ReportAlertPayload): Pro
       <ul style="margin:0 0 16px; padding-left:18px; font-size:12px; color:#A1A1AA;">
         <li>Dossier ID: ${escapeHtml(payload.scammerId)}</li>
         <li>Report ID: ${escapeHtml(payload.reportId)}</li>
+        ${payload.reportedBy ? `<li>Credited To: @${escapeHtml(payload.reportedBy)}</li>` : ''}
         ${payload.txidOrCa ? `<li>TXID / CA: ${escapeHtml(payload.txidOrCa)}</li>` : ''}
         ${payload.archiveUrl ? `<li>Archive URL: ${escapeHtml(payload.archiveUrl)}</li>` : ''}
         ${wallets.map((w) => `<li>Wallet (${escapeHtml(w.chain)}): ${escapeHtml(w.address)}</li>`).join('')}

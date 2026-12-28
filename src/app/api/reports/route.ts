@@ -95,6 +95,7 @@ export async function POST(req: NextRequest) {
     description: String(formData.get('description') ?? ''),
     txidOrCa: formData.has('txidOrCa') ? String(formData.get('txidOrCa') ?? '') : undefined,
     archiveUrl: formData.has('archiveUrl') ? String(formData.get('archiveUrl') ?? '') : undefined,
+    reportedBy: formData.has('reportedBy') ? String(formData.get('reportedBy') ?? '') : undefined,
     submittedWallets: submittedWalletsRaw,
     submittedTokens: submittedTokensRaw,
     turnstileToken: formData.has('turnstileToken')
@@ -199,6 +200,7 @@ export async function POST(req: NextRequest) {
         .values({
           scammerId,
           submittedHandle: parsed.data.submittedHandle,
+          reportedBy: parsed.data.reportedBy,
           scamType: parsed.data.scamType,
           description: parsed.data.description,
           archiveUrl: parsed.data.archiveUrl,
@@ -235,6 +237,7 @@ export async function POST(req: NextRequest) {
           scammerId,
           createdNewProfile,
           submittedHandle: parsed.data.submittedHandle,
+          reportedBy: parsed.data.reportedBy,
           scamType: parsed.data.scamType,
           walletCount: parsed.data.submittedWallets.length,
           tokenCount: parsed.data.submittedTokens.length,
@@ -249,6 +252,7 @@ export async function POST(req: NextRequest) {
       reportId: result.reportId,
       scammerId: result.scammerId,
       submittedHandle: parsed.data.submittedHandle,
+      reportedBy: parsed.data.reportedBy,
       scamType: parsed.data.scamType,
       description: parsed.data.description,
       txidOrCa: fallbackTxidOrCa,

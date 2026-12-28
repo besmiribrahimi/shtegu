@@ -57,6 +57,7 @@ export const reports = pgTable(
       .notNull()
       .references(() => scammers.id, { onDelete: 'cascade' }),
     submittedHandle: text('submitted_handle').notNull(),
+    reportedBy: text('reported_by'),
     scamType: text('scam_type').notNull(),
     description: text('description').notNull(),
     archiveUrl: text('archive_url'),

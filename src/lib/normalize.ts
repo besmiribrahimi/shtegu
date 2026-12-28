@@ -31,10 +31,7 @@ const SOL_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const X_ID_RE = /^\d{4,22}$/;
 const X_HANDLE_RE = /^[a-z0-9_]{1,15}$/;
 
-/**
- * Extracts and normalizes an X handle from `@handle`, plain handle, or x.com/twitter.com URLs.
- */
-export function normalizeXHandle(input: string): string | null {
+function extractXHandle(input: string, preserveCase: boolean): string | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
 
@@ -44,10 +41,11 @@ export function normalizeXHandle(input: string): string | null {
       const url = new URL(withProto);
       const host = url.hostname.toLowerCase().replace(/^www\./, '');
       if (host === 'x.com' || host === 'twitter.com' || host === 'mobile.twitter.com') {
-        const seg = url.pathname.split('/').filter(Boolean)[0]?.toLowerCase() ?? '';
+        const seg = url.pathname.split('/').filter(Boolean)[0] ?? '';
         const clean = seg.replace(/^@/, '');
-        if (clean && !RESERVED_X_PATHS.has(clean) && X_HANDLE_RE.test(clean)) {
-          return clean;
+        const lower = clean.toLowerCase();
+        if (clean && !RESERVED_X_PATHS.has(lower) && X_HANDLE_RE.test(lower)) {
+          return preserveCase ? clean : lower;
         }
       }
     } catch {
@@ -56,11 +54,26 @@ export function normalizeXHandle(input: string): string | null {
     return null;
   }
 
-  const candidate = trimmed.replace(/^@+/, '').toLowerCase();
-  if (X_HANDLE_RE.test(candidate)) {
-    return candidate;
+  const candidate = trimmed.replace(/^@+/, '');
+  const lower = candidate.toLowerCase();
+  if (X_HANDLE_RE.test(lower)) {
+    return preserveCase ? candidate : lower;
   }
   return null;
+}
+
+/**
+ * Extracts and normalizes an X handle from `@handle`, plain handle, or x.com/twitter.com URLs.
+ */
+export function normalizeXHandle(input: string): string | null {
+  return extractXHandle(input, false);
+}
+
+/**
+ * Extracts a valid X handle while preserving original capitalization (e.g. `CryptoScamLens`).
+ */
+export function normalizeXHandleDisplay(input: string): string | null {
+  return extractXHandle(input, true);
 }
 
 /**

@@ -7,7 +7,7 @@ import {
   TRUST_STATES,
   WALLET_CHAINS,
 } from './constants';
-import { isValidTokenCa, normalizeXHandle } from './normalize';
+import { isValidTokenCa, normalizeXHandle, normalizeXHandleDisplay } from './normalize';
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -40,6 +40,7 @@ const ALLOWED_ARCHIVE_HOSTS = new Set([
   'rugcheck.xyz',
   'birdeye.so',
   'gmgn.ai',
+  'shtegu.app',
 ]);
 
 export function parseSafeArchiveUrl(raw: string): URL | null {
@@ -164,6 +165,24 @@ export const submitReportSchema = z.object({
       }
       return safe.toString();
     }),
+  reportedBy: z
+    .string()
+    .trim()
+    .max(200)
+    .nullable()
+    .optional()
+    .transform((v, ctx) => {
+      if (!v || v.trim().length === 0) return null;
+      const clean = normalizeXHandleDisplay(v);
+      if (!clean) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Credit X handle must be a valid @handle or x.com URL.',
+        });
+        return z.NEVER;
+      }
+      return clean;
+    }),
   submittedWallets: z.array(linkedWalletSchema).max(10).optional().default([]),
   submittedTokens: z.array(ruggedTokenSchema).max(10).optional().default([]),
   turnstileToken: z.string().optional(),
@@ -268,4 +287,23 @@ export const adminReviewReportSchema = z.object({
       return v;
     }),
   rejectPendingDossier: z.boolean().optional(),
+  reportedBy: z
+    .string()
+    .trim()
+    .max(200)
+    .nullable()
+    .optional()
+    .transform((v, ctx) => {
+      if (v === undefined) return undefined;
+      if (v === null || v.trim().length === 0) return null;
+      const clean = normalizeXHandleDisplay(v);
+      if (!clean) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Credit X handle must be a valid @handle or x.com URL.',
+        });
+        return z.NEVER;
+      }
+      return clean;
+    }),
 });

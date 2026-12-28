@@ -81,6 +81,7 @@ export async function GET(req: NextRequest) {
       id: report.id,
       scammerId: report.scammerId,
       submittedHandle: report.submittedHandle,
+      reportedBy: report.reportedBy ?? null,
       scamType: report.scamType,
       description: report.description,
       archiveUrl: report.archiveUrl,

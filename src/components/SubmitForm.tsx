@@ -75,6 +75,7 @@ export function SubmitForm({
   const [description, setDescription] = useState('');
   const [txidOrCa, setTxidOrCa] = useState('');
   const [archiveUrl, setArchiveUrl] = useState('');
+  const [reportedBy, setReportedBy] = useState('');
   const [wallets, setWallets] = useState<LinkedWallet[]>([]);
   const [tokens, setTokens] = useState<RuggedToken[]>([]);
   const [files, setFiles] = useState<File[]>([]);
@@ -169,6 +170,7 @@ export function SubmitForm({
       formData.append('description', description);
       if (txidOrCa.trim()) formData.append('txidOrCa', txidOrCa.trim());
       if (archiveUrl.trim()) formData.append('archiveUrl', archiveUrl.trim());
+      if (reportedBy.trim()) formData.append('reportedBy', reportedBy.trim());
       if (cleanedWallets.length > 0) {
         formData.append('submittedWallets', JSON.stringify(cleanedWallets));
       }
@@ -201,6 +203,7 @@ export function SubmitForm({
       setDescription('');
       setTxidOrCa('');
       setArchiveUrl('');
+      setReportedBy('');
       setWallets([]);
       setTokens([]);
       setFiles([]);
@@ -329,6 +332,19 @@ export function SubmitForm({
             className="w-full rounded-xl border border-zinc-200 bg-white/85 px-3.5 py-2 text-xs font-mono text-[#09090B] placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400"
           />
         </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <label className="block text-xs font-mono uppercase tracking-wider text-[#52525B]">
+          Credit Your X Handle (Optional)
+        </label>
+        <input
+          type="text"
+          value={reportedBy}
+          onChange={(e) => setReportedBy(e.target.value)}
+          placeholder="@CryptoScamLens or https://x.com/handle (leave blank for anonymous)"
+          className="w-full rounded-xl border border-zinc-200 bg-white/85 px-3.5 py-2 text-xs font-mono text-[#09090B] placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400"
+        />
       </div>
 
       {/* Attach Wallets */}
