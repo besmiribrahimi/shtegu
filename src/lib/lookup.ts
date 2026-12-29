@@ -30,6 +30,8 @@ export interface PublicScammerProfile {
   xUserId: string | null;
   currentHandle: string;
   handleHistory: string[];
+  location: string | null;
+  usernameChangesCount: number | null;
   tags: string[];
   linkedWallets: LinkedWallet[];
   ruggedTokens: RuggedToken[];
@@ -91,6 +93,8 @@ function serializeScammer(s: ScammerRow, approvedReports: ReportRow[]): PublicSc
     xUserId: s.xUserId,
     currentHandle: s.currentHandle,
     handleHistory: s.handleHistory ?? [],
+    location: s.location ?? null,
+    usernameChangesCount: s.usernameChangesCount ?? null,
     tags: s.tags ?? [],
     linkedWallets: s.linkedWallets ?? [],
     ruggedTokens: s.ruggedTokens ?? [],

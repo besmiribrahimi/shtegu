@@ -30,6 +30,8 @@ export const scammers = pgTable(
     xUserId: text('x_user_id'),
     currentHandle: text('current_handle').notNull(),
     handleHistory: jsonb('handle_history').$type<string[]>().notNull().default([]),
+    location: text('location'),
+    usernameChangesCount: integer('username_changes_count'),
     tags: jsonb('tags').$type<ScamTag[]>().notNull().default([]),
     linkedWallets: jsonb('linked_wallets').$type<LinkedWallet[]>().notNull().default([]),
     ruggedTokens: jsonb('rugged_tokens').$type<RuggedToken[]>().notNull().default([]),

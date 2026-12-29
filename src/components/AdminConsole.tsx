@@ -80,6 +80,8 @@ interface AdminScammer {
   xUserId: string | null;
   currentHandle: string;
   handleHistory: string[];
+  location: string | null;
+  usernameChangesCount: number | null;
   tags: ScamTag[];
   linkedWallets: LinkedWallet[];
   ruggedTokens: RuggedToken[];
@@ -571,6 +573,12 @@ function QueueItemEditor({
   const [xUserId, setXUserId] = useState(item.xUserId ?? '');
   const [currentHandle, setCurrentHandle] = useState(item.currentHandle);
   const [historyText, setHistoryText] = useState(item.handleHistory.join(', '));
+  const [location, setLocation] = useState(item.location ?? '');
+  const [usernameChangesCount, setUsernameChangesCount] = useState(
+    item.usernameChangesCount !== null && item.usernameChangesCount !== undefined
+      ? String(item.usernameChangesCount)
+      : ''
+  );
   const [tags, setTags] = useState<ScamTag[]>(item.tags);
   const [trustState, setTrustState] = useState<TrustState>(item.trustState);
   const [severity, setSeverity] = useState<Severity>(item.severity);
@@ -683,6 +691,9 @@ function QueueItemEditor({
           xUserId: xUserId.trim() || null,
           currentHandle,
           handleHistory,
+          location: location.trim() || null,
+          usernameChangesCount:
+            usernameChangesCount.trim() === '' ? null : Number(usernameChangesCount),
           tags,
           trustState,
           severity,
@@ -849,16 +860,43 @@ function QueueItemEditor({
         </div>
       </div>
 
-      <div className="space-y-1">
-        <label className="block text-[11px] font-mono uppercase text-[#52525B]">
-          Handle History (comma-separated)
-        </label>
-        <input
-          type="text"
-          value={historyText}
-          onChange={(e) => setHistoryText(e.target.value)}
-          className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono"
-        />
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <div className="md:col-span-6 space-y-1">
+          <label className="block text-[11px] font-mono uppercase text-[#52525B]">
+            Handle History (comma-separated)
+          </label>
+          <input
+            type="text"
+            value={historyText}
+            onChange={(e) => setHistoryText(e.target.value)}
+            className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono"
+          />
+        </div>
+        <div className="md:col-span-4 space-y-1">
+          <label className="block text-[11px] font-mono uppercase text-[#52525B]">
+            Account Location (X / App Store)
+          </label>
+          <input
+            type="text"
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            placeholder="e.g. Pakistan (X metadata & App Store)"
+            className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-[#09090B]"
+          />
+        </div>
+        <div className="md:col-span-2 space-y-1">
+          <label className="block text-[11px] font-mono uppercase text-[#52525B]">
+            Handle Changes
+          </label>
+          <input
+            type="number"
+            min={0}
+            value={usernameChangesCount}
+            onChange={(e) => setUsernameChangesCount(e.target.value)}
+            placeholder="e.g. 31"
+            className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-[#09090B]"
+          />
+        </div>
       </div>
 
       {/* Tags */}
@@ -1352,6 +1390,7 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
       const hay = [
         d.currentHandle,
         d.xUserId ?? '',
+        d.location ?? '',
         ...d.handleHistory,
         ...d.tags,
         ...d.linkedWallets.map((w) => w.address),

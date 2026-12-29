@@ -282,6 +282,34 @@ export const adminPatchScammerSchema = z.object({
         ? [...new Set(arr.map((h) => h.replace(/^@+/, '').toLowerCase()).filter((h) => /^[a-z0-9_]{1,15}$/.test(h)))]
         : undefined
     ),
+  location: z
+    .string()
+    .trim()
+    .max(120, 'Location must be under 120 characters.')
+    .nullable()
+    .optional()
+    .transform((v) => {
+      if (v === undefined) return undefined;
+      if (v === null || v === '') return null;
+      return v;
+    }),
+  usernameChangesCount: z
+    .union([z.number(), z.string()])
+    .nullable()
+    .optional()
+    .transform((v, ctx) => {
+      if (v === undefined) return undefined;
+      if (v === null || v === '') return null;
+      const n = Math.round(Number(v));
+      if (!Number.isFinite(n) || n < 0 || n > 100000) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Username changes count must be a non-negative integer.',
+        });
+        return z.NEVER;
+      }
+      return n;
+    }),
   tags: z.array(z.enum(SCAM_TAGS)).max(6).optional(),
   linkedWallets: z.array(linkedWalletSchema).max(20).optional(),
   ruggedTokens: z.array(ruggedTokenSchema).max(30).optional(),

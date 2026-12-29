@@ -123,6 +123,11 @@ export async function PATCH(
       const nextSeverity = input.severity ?? current.severity;
       const nextStatus = input.status ?? current.status;
       const nextXUserId = input.xUserId === undefined ? current.xUserId : input.xUserId;
+      const nextLocation = input.location === undefined ? current.location : input.location;
+      const nextUsernameChangesCount =
+        input.usernameChangesCount === undefined
+          ? current.usernameChangesCount
+          : input.usernameChangesCount;
 
       if (nextXUserId) {
         const conflictRows = await tx
@@ -167,6 +172,11 @@ export async function PATCH(
             .set({
               currentHandle: target.status === 'verified' ? target.currentHandle : nextHandle,
               handleHistory: mergedHistory,
+              location: nextLocation ?? target.location,
+              usernameChangesCount:
+                nextUsernameChangesCount !== null || target.usernameChangesCount !== null
+                  ? Math.max(target.usernameChangesCount ?? 0, nextUsernameChangesCount ?? 0)
+                  : null,
               tags: mergedTags,
               linkedWallets: mergedWallets,
               ruggedTokens: mergedTokens,
@@ -205,6 +215,8 @@ export async function PATCH(
           xUserId: nextXUserId,
           currentHandle: nextHandle,
           handleHistory: nextHistory,
+          location: nextLocation,
+          usernameChangesCount: nextUsernameChangesCount,
           tags: nextTags,
           linkedWallets: nextWallets,
           ruggedTokens: nextTokens,

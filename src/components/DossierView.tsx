@@ -14,6 +14,7 @@ import {
   ExternalLink,
   FileText,
   Globe,
+  History,
   Loader2,
   Orbit,
   Send,
@@ -68,6 +69,11 @@ function formatTimeAgo(iso: string | null): string {
   const diffHr = Math.floor(diffMin / 60);
   if (diffHr < 24) return `${diffHr}h ago`;
   return `${Math.floor(diffHr / 24)}d ago`;
+}
+
+function formatCompactLocation(loc: string): string {
+  const base = loc.split('(')[0]?.trim();
+  return base && base.length > 0 ? base : loc;
 }
 
 function formatSeverityLabel(severity: string): { label: string; className: string } {
@@ -388,6 +394,24 @@ export function DossierView({ profile }: DossierViewProps) {
                   </strong>
                 </span>
                 {profile.xUserId && <CopyButton value={profile.xUserId} label="Copy ID" />}
+                {profile.location && (
+                  <span
+                    title={profile.location}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-zinc-200/90 bg-white/90 font-mono text-[11px] font-medium text-[#09090B]"
+                  >
+                    <span aria-hidden="true">📍</span>
+                    <span>{formatCompactLocation(profile.location)}</span>
+                  </span>
+                )}
+                {typeof profile.usernameChangesCount === 'number' && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-amber-500/30 bg-amber-500/10 font-mono text-[11px] font-medium text-amber-900">
+                    <History className="w-3 h-3 text-amber-700 shrink-0" />
+                    <span>
+                      {profile.usernameChangesCount}{' '}
+                      {profile.usernameChangesCount === 1 ? 'handle change' : 'handle changes'}
+                    </span>
+                  </span>
+                )}
                 {creditedReporters.map((reporter) => (
                   <a
                     key={`top-credit-${reporter.toLowerCase()}`}
