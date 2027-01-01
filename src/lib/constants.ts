@@ -94,11 +94,12 @@ function sanitizeSafeUrl(raw: string, fallback: string): string {
 }
 
 export function getSiteConfig() {
+  const xHandleInput = (process.env.FOOTER_X_HANDLE || '@shteguapp')
+    .trim()
+    .replace(/^https?:\/\/(?:www\.|mobile\.)?(?:x\.com|twitter\.com)\//i, '')
+    .split(/[/?#]/)[0] ?? '';
   const xHandleRaw =
-    (process.env.FOOTER_X_HANDLE || '@shtegu')
-      .trim()
-      .replace(/^@+/, '')
-      .replace(/[^a-zA-Z0-9_]/g, '') || 'shtegu';
+    xHandleInput.replace(/^@+/, '').replace(/[^a-zA-Z0-9_]/g, '') || 'shteguapp';
   const xHandle = `@${xHandleRaw}`;
   const xUrl = `https://x.com/${xHandleRaw}`;
   const solDonationAddress =
