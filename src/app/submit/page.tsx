@@ -23,12 +23,12 @@ export default async function SubmitPage({
         <div className="flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-mono text-[#52525B] hover:text-[#09090B] transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-mono text-zinc-400 hover:text-white transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to directory</span>
+            <span>Back to search</span>
           </Link>
-          <span className="text-xs font-mono text-[#52525B]">Verification Required</span>
+          <span className="text-xs font-mono text-zinc-500">Verification Required</span>
         </div>
 
         <SubmitForm

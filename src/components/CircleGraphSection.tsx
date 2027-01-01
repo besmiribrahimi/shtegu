@@ -117,7 +117,7 @@ function AmbientParticleCanvas({ accentColor }: { accentColor: string }) {
           const distSq = dx * dx + dy * dy;
           if (distSq < 110 * 110) {
             const linkAlpha = (1 - Math.sqrt(distSq) / 110) * 0.14;
-            ctx.strokeStyle = `rgba(24, 24, 27, ${linkAlpha.toFixed(3)})`;
+            ctx.strokeStyle = `rgba(228, 228, 231, ${linkAlpha.toFixed(3)})`;
             ctx.lineWidth = 0.8;
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
@@ -127,10 +127,10 @@ function AmbientParticleCanvas({ accentColor }: { accentColor: string }) {
         }
 
         ctx.fillStyle = p.warm
-          ? `rgba(239, 68, 68, ${Math.min(p.alpha + 0.12, 0.6)})`
-          : accentColor === '#09090B'
-            ? `rgba(24, 24, 27, ${p.alpha})`
-            : `rgba(217, 119, 6, ${p.alpha})`;
+          ? `rgba(244, 63, 94, ${Math.min(p.alpha + 0.16, 0.68)})`
+          : accentColor === '#F43F5E'
+            ? `rgba(228, 228, 231, ${p.alpha})`
+            : `rgba(245, 158, 11, ${p.alpha})`;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
@@ -172,7 +172,7 @@ function AvatarBadge({
       <span
         style={{ width: size, height: size }}
         className={`rounded-full font-mono text-[9px] font-bold flex items-center justify-center shrink-0 ${
-          dark ? 'bg-white text-[#09090B]' : 'bg-[#09090B] text-white'
+          dark ? 'bg-zinc-800 text-zinc-100 ring-1 ring-white/15' : 'bg-white/15 text-zinc-100'
         }`}
       >
         {handle.slice(0, 2).toUpperCase()}
@@ -188,7 +188,7 @@ function AvatarBadge({
       width={size}
       height={size}
       onError={() => setFailed(true)}
-      className="rounded-full object-cover border border-zinc-200/80 bg-white shrink-0"
+      className="rounded-full object-cover border border-white/[0.09] bg-zinc-950/90 shrink-0"
       style={{ width: size, height: size }}
     />
   );
@@ -211,9 +211,9 @@ function CopyChip({ value, label }: { value: string; label?: string }) {
     <button
       type="button"
       onClick={onCopy}
-      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-white text-[11px] font-mono text-[#52525B] hover:text-[#09090B] hover:border-zinc-400 transition-colors"
+      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/10 bg-zinc-950/90 text-[11px] font-mono text-zinc-400 hover:text-white hover:border-white/25 transition-colors"
     >
-      {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+      {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
       <span>{copied ? 'Copied' : (label ?? 'Copy')}</span>
     </button>
   );
@@ -273,14 +273,14 @@ function CircleStage({
   }, [associates]);
 
   const accentStroke =
-    trustState === 'black' ? '#09090B' : trustState === 'yellow' ? '#D97706' : '#059669';
+    trustState === 'black' ? '#F43F5E' : trustState === 'yellow' ? '#F59E0B' : '#10B981';
 
   return (
     <div className="space-y-4">
       {/* Interactive Radial Stage (Desktop / Tablet) */}
       <div
         key={replayKey}
-        className={`relative hidden sm:block w-full mx-auto overflow-hidden rounded-2xl border border-zinc-200/80 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.96)_0%,rgba(241,245,249,0.78)_68%,rgba(226,232,240,0.52)_100%)] ${
+        className={`relative hidden sm:block w-full mx-auto overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(circle_at_center,rgba(24,24,28,0.95)_0%,rgba(12,12,15,0.92)_68%,rgba(9,9,11,0.98)_100%)] ${
           large ? 'h-[540px] lg:h-[600px]' : 'h-[470px] lg:h-[520px]'
         }`}
       >
@@ -296,14 +296,14 @@ function CircleStage({
             width: '820px',
             height: '820px',
             background:
-              'conic-gradient(from 0deg, rgba(239,68,68,0.08) 0deg, rgba(9,9,11,0.05) 38deg, transparent 88deg, transparent 360deg)',
+              'conic-gradient(from 0deg, rgba(244,63,94,0.14) 0deg, rgba(255,255,255,0.04) 38deg, transparent 88deg, transparent 360deg)',
           }}
           className="circle-sweep absolute rounded-full pointer-events-none"
         />
         <div
           aria-hidden="true"
           style={{ left: '50%', top: '50%', width: '540px', height: '540px' }}
-          className="circle-sonar-ring absolute rounded-full border border-zinc-900/15 pointer-events-none"
+          className="circle-sonar-ring absolute rounded-full border border-white/15 pointer-events-none"
         />
         <div
           aria-hidden="true"
@@ -358,7 +358,7 @@ function CircleStage({
                   y1={node.y}
                   x2={next.x}
                   y2={next.y}
-                  stroke={touchesActive ? 'rgba(9, 9, 11, 0.36)' : 'rgba(161, 161, 170, 0.2)'}
+                  stroke={touchesActive ? 'rgba(244, 244, 245, 0.36)' : 'rgba(161, 161, 170, 0.16)'}
                   strokeWidth={touchesActive ? 1.5 : 1}
                   strokeDasharray="3 6"
                   className="circle-line-flow"
@@ -386,7 +386,7 @@ function CircleStage({
             <circle
               key={`inner-orbiter-${slot}`}
               r={2.4}
-              fill="#09090B"
+              fill="#F4F4F5"
               opacity={0.55}
             >
               <animateMotion
@@ -428,7 +428,7 @@ function CircleStage({
                   y1={CENTER_Y}
                   x2={node.x}
                   y2={node.y}
-                  stroke={isHighlighted ? '#EF4444' : 'rgba(9, 9, 11, 0.45)'}
+                  stroke={isHighlighted ? '#F43F5E' : 'rgba(244, 244, 245, 0.24)'}
                   strokeWidth={isHighlighted ? 2.4 : 1.5}
                   strokeDasharray="6 10"
                   className="circle-line-flow"
@@ -437,7 +437,7 @@ function CircleStage({
                 {/* Outbound Pulse (Hub -> Associate) */}
                 <circle
                   r={isHighlighted ? 7.5 : 4.5}
-                  fill={isHighlighted ? 'rgba(239, 68, 68, 0.25)' : 'rgba(239, 68, 68, 0.14)'}
+                  fill={isHighlighted ? 'rgba(244, 63, 94, 0.3)' : 'rgba(244, 63, 94, 0.16)'}
                 >
                   <animateMotion
                     dur={baseDur}
@@ -448,7 +448,7 @@ function CircleStage({
                 </circle>
                 <circle
                   r={isHighlighted ? 3.8 : 2.6}
-                  fill={isHighlighted ? '#EF4444' : '#09090B'}
+                  fill={isHighlighted ? '#F43F5E' : '#E4E4E7'}
                 >
                   <animateMotion
                     dur={baseDur}
@@ -461,7 +461,7 @@ function CircleStage({
                 {/* Return Echo Pulse (Associate -> Hub) */}
                 <circle
                   r={isHighlighted ? 3 : 2}
-                  fill={isHighlighted ? '#09090B' : 'rgba(82, 82, 91, 0.72)'}
+                  fill={isHighlighted ? '#FFFFFF' : 'rgba(161, 161, 170, 0.7)'}
                 >
                   <animateMotion
                     dur={returnDur}
@@ -484,14 +484,14 @@ function CircleStage({
             href={`https://x.com/${encodeURIComponent(centerHandle)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="circle-hub-pulse group flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-[#09090B] text-white border border-zinc-800 hover:scale-[1.03] transition-transform"
+            className="circle-hub-pulse group flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-[#09090B] text-white border border-rose-500/45 hover:scale-[1.03] transition-transform"
           >
             <AvatarBadge handle={centerHandle} size={32} dark />
             <div className="text-left">
-              <div className="font-mono text-xs sm:text-sm font-bold leading-tight">
+              <div className="font-mono text-xs sm:text-sm font-bold leading-tight text-white">
                 @{centerHandle}
               </div>
-              <div className="font-mono text-[10px] text-zinc-300 flex items-center gap-1">
+              <div className="font-mono text-[10px] text-zinc-400 flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
                 <span>{associates.length} Circle Links</span>
               </div>
@@ -517,10 +517,10 @@ function CircleStage({
               }}
               className={`circle-node-pop absolute z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-mono transition-all cursor-pointer ${
                 isHighlighted
-                  ? 'z-30 bg-[#09090B] text-white border-[#09090B] shadow-lg ring-4 ring-rose-500/15'
+                  ? 'z-30 border-zinc-100 bg-zinc-100 text-[#09090B] font-medium shadow-lg ring-4 ring-rose-500/15'
                   : isDimmed
-                    ? 'bg-white/80 text-[#52525B] border-zinc-200/70 opacity-75'
-                    : 'bg-white/95 text-[#09090B] border-zinc-200/90 shadow-xs hover:border-[#09090B] hover:shadow-md'
+                    ? 'bg-white/[0.04] text-zinc-400 border-white/[0.08] opacity-75'
+                    : 'bg-white/[0.06] text-zinc-100 border-white/10 shadow-xs hover:border-white/30 hover:shadow-md'
               }`}
             >
               <AvatarBadge handle={node.assoc.handle} size={18} dark={isHighlighted} />
@@ -529,8 +529,8 @@ function CircleStage({
                 <span
                   className={`px-1.5 py-0.2 rounded text-[9px] uppercase font-semibold ${
                     isHighlighted
-                      ? 'bg-white/20 text-white'
-                      : 'bg-amber-500/15 text-amber-800'
+                      ? 'bg-black/10 text-[#09090B]'
+                      : 'bg-amber-500/15 text-amber-300'
                   }`}
                 >
                   {node.assoc.label}
@@ -552,8 +552,8 @@ function CircleStage({
               onClick={() => setSelectedIdx(idx)}
               className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left text-[11px] font-mono transition-all ${
                 isSelected
-                  ? 'bg-[#09090B] text-white border-[#09090B]'
-                  : 'bg-white/85 text-[#09090B] border-zinc-200'
+                  ? 'border-zinc-100 bg-zinc-100 text-[#09090B] font-medium'
+                  : 'bg-white/[0.05] text-zinc-100 border-white/10'
               }`}
             >
               <AvatarBadge handle={assoc.handle} size={20} dark={isSelected} />
@@ -565,24 +565,24 @@ function CircleStage({
 
       {/* Selected Circle Member Inspector Bar */}
       {activeAssoc && (
-        <div className="rounded-2xl border border-zinc-200/90 bg-white/85 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <AvatarBadge handle={activeAssoc.handle} size={30} />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-sm font-semibold text-[#09090B]">
+                <span className="font-mono text-sm font-semibold text-zinc-100">
                   @{activeAssoc.handle}
                 </span>
                 {activeAssoc.label && (
-                  <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-900 font-mono text-[10px] font-medium">
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-200 font-mono text-[10px] font-medium">
                     {activeAssoc.label}
                   </span>
                 )}
-                <span className="px-2 py-0.5 rounded-full border border-zinc-200 bg-zinc-50 font-mono text-[10px] text-[#52525B]">
+                <span className="px-2 py-0.5 rounded-full border border-white/10 bg-white/[0.03] font-mono text-[10px] text-zinc-400">
                   Linked to @{centerHandle}
                 </span>
               </div>
-              <div className="font-mono text-[11px] text-[#52525B] truncate">
+              <div className="font-mono text-[11px] text-zinc-400 truncate">
                 {activeAssoc.xUserId
                   ? `X ID: ${activeAssoc.xUserId}`
                   : centerXUserId
@@ -598,7 +598,7 @@ function CircleStage({
               href={`https://x.com/${encodeURIComponent(activeAssoc.handle)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#09090B] text-white text-xs font-mono hover:bg-zinc-800 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-100 text-[#09090B] text-xs font-mono hover:bg-white transition-colors"
             >
               <span>Open X Profile</span>
               <ExternalLink className="w-3 h-3" />
@@ -639,11 +639,11 @@ export function CircleGraphSection({
       <section id="circle" className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
-            <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider font-semibold text-[#09090B]">
+            <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider font-semibold text-zinc-100">
               <Orbit className="w-4 h-4" />
               <span>The Circle · Connected Network ({associates.length})</span>
             </div>
-            <p className="text-xs text-[#52525B]">
+            <p className="text-xs text-zinc-400">
               Interactive radial ring linking associated X accounts directly to @{centerHandle}.
             </p>
           </div>
@@ -652,7 +652,7 @@ export function CircleGraphSection({
             <button
               type="button"
               onClick={() => setReplayKey((k) => k + 1)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-zinc-200 bg-white/90 text-xs font-mono text-[#52525B] hover:text-[#09090B] hover:border-zinc-400 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/10 bg-white/[0.05] text-xs font-mono text-zinc-400 hover:text-white hover:border-white/25 transition-colors"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Replay Pop-In</span>
@@ -660,7 +660,7 @@ export function CircleGraphSection({
             <button
               type="button"
               onClick={onOpenModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#09090B] text-white text-xs font-mono hover:bg-zinc-800 transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-zinc-100 text-[#09090B] text-xs font-mono hover:bg-white transition-colors shadow-xs"
             >
               <Maximize2 className="w-3 h-3" />
               <span>Open Circle Window</span>
@@ -688,18 +688,18 @@ export function CircleGraphSection({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-5xl rounded-3xl border border-white/85 bg-[#F8FAFC]/95 backdrop-blur-2xl shadow-2xl p-5 sm:p-6 space-y-4 my-auto"
+            className="w-full max-w-5xl rounded-3xl border border-white/12 bg-[#F8FAFC]/95 backdrop-blur-2xl shadow-2xl p-5 sm:p-6 space-y-4 my-auto"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 pb-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.09] pb-3.5">
               <div className="flex items-center gap-2.5">
-                <span className="p-2 rounded-xl bg-[#09090B] text-white">
+                <span className="p-2 rounded-xl bg-zinc-100 text-[#09090B]">
                   <Sparkles className="w-4 h-4" />
                 </span>
                 <div>
-                  <h3 className="font-mono text-sm sm:text-base font-bold text-[#09090B]">
+                  <h3 className="font-mono text-sm sm:text-base font-bold text-zinc-100">
                     The Circle — @{centerHandle}
                   </h3>
-                  <p className="text-[11px] font-mono text-[#52525B]">
+                  <p className="text-[11px] font-mono text-zinc-400">
                     {associates.length} associated accounts mapped · Click any node to inspect
                   </p>
                 </div>
@@ -709,7 +709,7 @@ export function CircleGraphSection({
                 <button
                   type="button"
                   onClick={() => setReplayKey((k) => k + 1)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-zinc-200 bg-white text-xs font-mono text-[#09090B] hover:border-zinc-400 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/10 bg-zinc-950/90 text-xs font-mono text-zinc-100 hover:border-white/25 transition-colors"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>Replay</span>
@@ -718,7 +718,7 @@ export function CircleGraphSection({
                   type="button"
                   onClick={onCloseModal}
                   aria-label="Close The Circle window"
-                  className="p-2 rounded-full border border-zinc-200 bg-white text-[#09090B] hover:bg-zinc-100 transition-colors"
+                  className="p-2 rounded-full border border-white/10 bg-zinc-950/90 text-zinc-100 hover:bg-white/[0.09] transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>

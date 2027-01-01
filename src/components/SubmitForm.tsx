@@ -93,7 +93,7 @@ export function SubmitForm({
       if (window.turnstile && turnstileRef.current && !widgetIdRef.current) {
         widgetIdRef.current = window.turnstile.render(turnstileRef.current, {
           sitekey: turnstileSiteKey,
-          theme: 'light',
+          theme: 'dark',
           callback: (token) => setTurnstileToken(token),
         });
         clearInterval(interval);
@@ -217,21 +217,21 @@ export function SubmitForm({
   if (submittedRef) {
     return (
       <div className="glass-card rounded-2xl p-6 space-y-4">
-        <div className="flex items-center gap-2 text-emerald-700">
+        <div className="flex items-center gap-2 text-emerald-300">
           <CheckCircle2 className="w-5 h-5" />
           <h2 className="text-base font-semibold">Report Queued for Review</h2>
         </div>
-        <p className="text-sm text-[#52525B] leading-relaxed">
-          All community submissions stay <span className="font-mono text-amber-700 font-medium">pending</span>{' '}
+        <p className="text-sm text-zinc-400 leading-relaxed">
+          All community submissions stay <span className="font-mono text-amber-300 font-medium">pending</span>{' '}
           until a moderator locks the permanent X User ID, trust state, and on-chain links.
         </p>
-        <div className="rounded-xl border border-zinc-200 bg-white/80 px-3.5 py-2.5 text-xs font-mono text-[#09090B]">
+        <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs font-mono text-zinc-100">
           Reference ID: {submittedRef}
         </div>
         <button
           type="button"
           onClick={() => setSubmittedRef(null)}
-          className="px-4 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-mono text-[#09090B] hover:border-zinc-400 transition-colors"
+          className="px-4 py-2 rounded-xl border border-white/10 bg-zinc-950/90 text-xs font-mono text-zinc-100 hover:border-white/25 transition-colors"
         >
           Submit another report
         </button>
@@ -249,14 +249,14 @@ export function SubmitForm({
       )}
 
       {error && (
-        <div className="rounded-xl border border-red-300 bg-red-50/90 px-4 py-3 text-xs font-mono text-red-700">
+        <div className="rounded-xl border border-rose-500/35 bg-rose-950/35 px-4 py-3 text-xs font-mono text-rose-300">
           {error}
         </div>
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label className="block text-xs font-mono uppercase tracking-wider text-[#52525B]">
+          <label className="block text-xs font-mono uppercase tracking-wider text-zinc-400">
             Target X Handle or URL *
           </label>
           <input
@@ -265,18 +265,18 @@ export function SubmitForm({
             value={handle}
             onChange={(e) => setHandle(e.target.value)}
             placeholder="@handle or https://x.com/handle"
-            className="w-full rounded-xl border border-zinc-200 bg-white/85 px-3.5 py-2 text-sm font-mono text-[#09090B] placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400"
+            className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2 text-sm font-mono text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-white/30"
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-mono uppercase tracking-wider text-[#52525B]">
+          <label className="block text-xs font-mono uppercase tracking-wider text-zinc-400">
             Threat Classification *
           </label>
           <select
             value={scamType}
             onChange={(e) => setScamType(e.target.value as ScamTag)}
-            className="w-full rounded-xl border border-zinc-200 bg-white/85 px-3.5 py-2 text-sm font-mono text-[#09090B] focus:outline-none focus:border-zinc-400"
+            className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2 text-sm font-mono text-zinc-100 focus:outline-none focus:border-white/30"
           >
             {SCAM_TAGS.map((tag) => (
               <option key={tag} value={tag}>
@@ -289,10 +289,10 @@ export function SubmitForm({
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="block text-xs font-mono uppercase tracking-wider text-[#52525B]">
+          <label className="block text-xs font-mono uppercase tracking-wider text-zinc-400">
             Incident Breakdown *
           </label>
-          <span className="text-[11px] font-mono text-[#52525B]">
+          <span className="text-[11px] font-mono text-zinc-400">
             {description.trim().length}/20 min chars
           </span>
         </div>
@@ -302,13 +302,13 @@ export function SubmitForm({
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Document what happened, bundler wallets, rugged token CAs, or drain links..."
-          className="w-full rounded-xl border border-zinc-200 bg-white/85 px-3.5 py-2.5 text-sm text-[#09090B] placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400"
+          className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-white/30"
         />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label className="block text-xs font-mono uppercase tracking-wider text-[#52525B]">
+          <label className="block text-xs font-mono uppercase tracking-wider text-zinc-400">
             Primary TXID / CA (Optional)
           </label>
           <input
@@ -316,12 +316,12 @@ export function SubmitForm({
             value={txidOrCa}
             onChange={(e) => setTxidOrCa(e.target.value)}
             placeholder="TX hash or token contract address"
-            className="w-full rounded-xl border border-zinc-200 bg-white/85 px-3.5 py-2 text-xs font-mono text-[#09090B] placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400"
+            className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2 text-xs font-mono text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-white/30"
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-mono uppercase tracking-wider text-[#52525B]">
+          <label className="block text-xs font-mono uppercase tracking-wider text-zinc-400">
             Archive / Explorer URL (Optional)
           </label>
           <input
@@ -329,13 +329,13 @@ export function SubmitForm({
             value={archiveUrl}
             onChange={(e) => setArchiveUrl(e.target.value)}
             placeholder="https://pump.fun/coin/... or archive.ph"
-            className="w-full rounded-xl border border-zinc-200 bg-white/85 px-3.5 py-2 text-xs font-mono text-[#09090B] placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400"
+            className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2 text-xs font-mono text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-white/30"
           />
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <label className="block text-xs font-mono uppercase tracking-wider text-[#52525B]">
+        <label className="block text-xs font-mono uppercase tracking-wider text-zinc-400">
           Credit Your X Handle (Optional)
         </label>
         <input
@@ -343,21 +343,21 @@ export function SubmitForm({
           value={reportedBy}
           onChange={(e) => setReportedBy(e.target.value)}
           placeholder="@CryptoScamLens or https://x.com/handle (leave blank for anonymous)"
-          className="w-full rounded-xl border border-zinc-200 bg-white/85 px-3.5 py-2 text-xs font-mono text-[#09090B] placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400"
+          className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2 text-xs font-mono text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-white/30"
         />
       </div>
 
       {/* Attach Wallets */}
-      <div className="rounded-xl border border-zinc-200/80 bg-white/60 p-4 space-y-3">
+      <div className="rounded-xl border border-white/[0.09] bg-white/[0.03] p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase text-[#52525B]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase text-zinc-400">
             <Wallet className="w-3.5 h-3.5" />
             <span>Wallets (SOL, BTC, BSC, ETH, BASE, ROBINHOOD)</span>
           </span>
           <button
             type="button"
             onClick={addWalletRow}
-            className="inline-flex items-center gap-1 text-xs font-mono text-[#09090B] hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-mono text-zinc-100 hover:underline"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add wallet</span>
@@ -375,7 +375,7 @@ export function SubmitForm({
                   )
                 )
               }
-              className="sm:col-span-2 rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs font-mono"
+              className="sm:col-span-2 rounded-lg border border-white/10 bg-zinc-950/90 px-2 py-1.5 text-xs font-mono"
             >
               {WALLET_CHAINS.map((c) => (
                 <option key={c} value={c}>
@@ -392,7 +392,7 @@ export function SubmitForm({
                 )
               }
               placeholder="Wallet address"
-              className="sm:col-span-5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono"
+              className="sm:col-span-5 rounded-lg border border-white/10 bg-zinc-950/90 px-2.5 py-1.5 text-xs font-mono"
             />
             <select
               value={w.label ?? 'Dev Deployer'}
@@ -401,7 +401,7 @@ export function SubmitForm({
                   prev.map((row, i) => (i === idx ? { ...row, label: e.target.value } : row))
                 )
               }
-              className="sm:col-span-3 rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs font-mono"
+              className="sm:col-span-3 rounded-lg border border-white/10 bg-zinc-950/90 px-2 py-1.5 text-xs font-mono"
             >
               {WALLET_ROLES.map((r) => (
                 <option key={r} value={r}>
@@ -426,12 +426,12 @@ export function SubmitForm({
                 )
               }
               placeholder="$ USD"
-              className="sm:col-span-1 rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs font-mono"
+              className="sm:col-span-1 rounded-lg border border-white/10 bg-zinc-950/90 px-2 py-1.5 text-xs font-mono"
             />
             <button
               type="button"
               onClick={() => setWallets((prev) => prev.filter((_, i) => i !== idx))}
-              className="sm:col-span-1 inline-flex justify-center p-1.5 text-zinc-400 hover:text-red-600"
+              className="sm:col-span-1 inline-flex justify-center p-1.5 text-zinc-400 hover:text-rose-400"
               aria-label="Remove wallet"
             >
               <X className="w-3.5 h-3.5" />
@@ -441,16 +441,16 @@ export function SubmitForm({
       </div>
 
       {/* Attach Rugged Token CAs */}
-      <div className="rounded-xl border border-zinc-200/80 bg-white/60 p-4 space-y-3">
+      <div className="rounded-xl border border-white/[0.09] bg-white/[0.03] p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase text-[#52525B]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase text-zinc-400">
             <Coins className="w-3.5 h-3.5" />
             <span>Rugged Token CAs</span>
           </span>
           <button
             type="button"
             onClick={addTokenRow}
-            className="inline-flex items-center gap-1 text-xs font-mono text-[#09090B] hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-mono text-zinc-100 hover:underline"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add token CA</span>
@@ -458,7 +458,7 @@ export function SubmitForm({
         </div>
 
         {tokens.map((t, idx) => (
-          <div key={idx} className="rounded-xl border border-zinc-200 bg-white p-3 space-y-2">
+          <div key={idx} className="rounded-xl border border-white/10 bg-zinc-950/90 p-3 space-y-2">
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
               <input
                 type="text"
@@ -469,7 +469,7 @@ export function SubmitForm({
                   )
                 }
                 placeholder="Token Name"
-                className="sm:col-span-4 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs"
+                className="sm:col-span-4 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs"
               />
               <input
                 type="text"
@@ -480,7 +480,7 @@ export function SubmitForm({
                   )
                 }
                 placeholder="$TICKER"
-                className="sm:col-span-2 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-mono"
+                className="sm:col-span-2 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs font-mono"
               />
               <select
                 value={t.chain}
@@ -491,7 +491,7 @@ export function SubmitForm({
                     )
                   )
                 }
-                className="sm:col-span-2 rounded-lg border border-zinc-200 px-2 py-1.5 text-xs font-mono"
+                className="sm:col-span-2 rounded-lg border border-white/10 px-2 py-1.5 text-xs font-mono"
               >
                 {TOKEN_CHAINS.map((c) => (
                   <option key={c} value={c}>
@@ -506,7 +506,7 @@ export function SubmitForm({
                     prev.map((row, i) => (i === idx ? { ...row, rugType: e.target.value } : row))
                   )
                 }
-                className="sm:col-span-3 rounded-lg border border-zinc-200 px-2 py-1.5 text-xs font-mono"
+                className="sm:col-span-3 rounded-lg border border-white/10 px-2 py-1.5 text-xs font-mono"
               >
                 {RUG_TYPES.map((r) => (
                   <option key={r} value={r}>
@@ -517,7 +517,7 @@ export function SubmitForm({
               <button
                 type="button"
                 onClick={() => setTokens((prev) => prev.filter((_, i) => i !== idx))}
-                className="sm:col-span-1 inline-flex justify-center items-center text-zinc-400 hover:text-red-600"
+                className="sm:col-span-1 inline-flex justify-center items-center text-zinc-400 hover:text-rose-400"
                 aria-label="Remove token"
               >
                 <X className="w-3.5 h-3.5" />
@@ -533,7 +533,7 @@ export function SubmitForm({
                   )
                 }
                 placeholder="Contract Address (CA)"
-                className="sm:col-span-6 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-mono"
+                className="sm:col-span-6 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs font-mono"
               />
               <input
                 type="number"
@@ -552,7 +552,7 @@ export function SubmitForm({
                   )
                 }
                 placeholder="Est. Stolen USD"
-                className="sm:col-span-3 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-mono"
+                className="sm:col-span-3 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs font-mono"
               />
               <input
                 type="text"
@@ -563,7 +563,7 @@ export function SubmitForm({
                   )
                 }
                 placeholder="Date (YYYY-MM-DD)"
-                className="sm:col-span-3 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-mono"
+                className="sm:col-span-3 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs font-mono"
               />
             </div>
           </div>
@@ -573,14 +573,14 @@ export function SubmitForm({
       {/* Proof Screenshots */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <label className="block text-xs font-mono uppercase tracking-wider text-[#52525B]">
+          <label className="block text-xs font-mono uppercase tracking-wider text-zinc-400">
             Proof Screenshots (Max 4 · 5MB each)
           </label>
-          <span className="text-[11px] font-mono text-[#52525B]">EXIF stripped automatically</span>
+          <span className="text-[11px] font-mono text-zinc-400">EXIF stripped automatically</span>
         </div>
 
         {files.length < 4 && (
-          <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-300 bg-white/60 px-4 py-4 text-xs font-mono text-[#52525B] hover:border-zinc-500 hover:text-[#09090B] cursor-pointer transition-colors">
+          <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 bg-white/[0.03] px-4 py-4 text-xs font-mono text-zinc-400 hover:border-white/30 hover:text-white cursor-pointer transition-colors">
             <ImagePlus className="w-4 h-4" />
             <span>Attach PNG, JPG, WebP, or GIF ({files.length}/4)</span>
             <input
@@ -598,13 +598,13 @@ export function SubmitForm({
             {files.map((file, idx) => (
               <div
                 key={`${file.name}-${idx}`}
-                className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-mono text-[#09090B]"
+                className="flex items-center justify-between rounded-xl border border-white/10 bg-zinc-950/90 px-3 py-2 text-xs font-mono text-zinc-100"
               >
                 <span className="truncate">{file.name}</span>
                 <button
                   type="button"
                   onClick={() => removeFile(idx)}
-                  className="text-zinc-400 hover:text-red-600 ml-2 shrink-0"
+                  className="text-zinc-400 hover:text-rose-400 ml-2 shrink-0"
                   aria-label="Remove screenshot"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -620,7 +620,7 @@ export function SubmitForm({
       <button
         type="submit"
         disabled={submitting}
-        className="w-full py-2.5 rounded-xl bg-[#09090B] text-white text-sm font-medium hover:bg-zinc-800 disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-2"
+        className="w-full py-2.5 rounded-xl bg-zinc-100 text-[#09090B] text-sm font-medium hover:bg-white disabled:opacity-50 transition-colors inline-flex items-center justify-center gap-2"
       >
         {submitting ? (
           <>

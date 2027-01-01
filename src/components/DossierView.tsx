@@ -80,18 +80,18 @@ function formatSeverityLabel(severity: string): { label: string; className: stri
   if (severity === 'critical') {
     return {
       label: 'Critical Risk',
-      className: 'bg-rose-500/12 border-rose-500/30 text-rose-700',
+      className: 'bg-rose-500/12 border-rose-500/30 text-rose-300',
     };
   }
   if (severity === 'high') {
     return {
       label: 'High Risk',
-      className: 'bg-amber-500/12 border-amber-500/30 text-amber-800',
+      className: 'bg-amber-500/12 border-amber-500/30 text-amber-300',
     };
   }
   return {
     label: 'Standard Watch',
-    className: 'bg-zinc-100 border-zinc-200 text-zinc-700',
+    className: 'bg-white/[0.06] border-white/10 text-zinc-300',
   };
 }
 
@@ -113,9 +113,9 @@ function CopyButton({ value, label }: { value: string; label?: string }) {
       type="button"
       onClick={handleCopy}
       title="Copy to clipboard"
-      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-white/90 text-[11px] font-mono text-[#52525B] hover:text-[#09090B] hover:border-zinc-400 transition-colors shrink-0"
+      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/10 bg-white/[0.05] text-[11px] font-mono text-zinc-400 hover:text-white hover:border-white/25 transition-colors shrink-0"
     >
-      {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+      {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
       {label && <span>{copied ? 'Copied' : label}</span>}
     </button>
   );
@@ -127,7 +127,7 @@ function CopyButton({ value, label }: { value: string; label?: string }) {
 function LinkifiedDescription({ text }: { text: string }) {
   const parts = text.split(/(https:\/\/[^\s)]+)/g);
   return (
-    <p className="text-sm text-zinc-800 leading-relaxed whitespace-pre-wrap">
+    <p className="text-sm text-zinc-200 leading-relaxed whitespace-pre-wrap">
       {parts.map((part, idx) => {
         if (part.startsWith('https://')) {
           const safe = parseSafeArchiveUrl(part);
@@ -138,7 +138,7 @@ function LinkifiedDescription({ text }: { text: string }) {
                 href={safe.toString()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-mono text-xs text-[#09090B] underline decoration-zinc-400 underline-offset-4 hover:decoration-[#09090B]"
+                className="font-mono text-xs text-zinc-100 underline decoration-zinc-400 underline-offset-4 hover:decoration-[#09090B]"
               >
                 {part}
               </a>
@@ -156,9 +156,9 @@ function ChannelIcon({ kind, url }: { kind?: RelatedLink['kind']; url: string })
     return <Send className="w-3.5 h-3.5 text-sky-600 shrink-0" />;
   }
   if (kind === 'x' || url.includes('x.com/') || url.includes('twitter.com/')) {
-    return <AtSign className="w-3.5 h-3.5 text-[#09090B] shrink-0" />;
+    return <AtSign className="w-3.5 h-3.5 text-zinc-100 shrink-0" />;
   }
-  return <Globe className="w-3.5 h-3.5 text-[#52525B] shrink-0" />;
+  return <Globe className="w-3.5 h-3.5 text-zinc-400 shrink-0" />;
 }
 
 type SelectedTarget =
@@ -304,7 +304,7 @@ export function DossierView({ profile }: DossierViewProps) {
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-zinc-200 bg-white/85 text-xs font-mono text-[#52525B] hover:text-[#09090B] hover:border-zinc-400 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/10 bg-white/[0.05] text-xs font-mono text-zinc-400 hover:text-white hover:border-white/25 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Search</span>
@@ -315,7 +315,7 @@ export function DossierView({ profile }: DossierViewProps) {
               <button
                 type="button"
                 onClick={() => setCircleModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#09090B]/20 bg-white text-[#09090B] font-medium hover:bg-[#09090B] hover:text-white transition-colors shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/15 bg-zinc-950/90 text-zinc-100 font-medium hover:bg-zinc-100 hover:text-[#09090B] transition-colors shadow-2xs"
               >
                 <Orbit className="w-3.5 h-3.5" />
                 <span>{`The Circle (${profile.associates.length})`}</span>
@@ -324,7 +324,7 @@ export function DossierView({ profile }: DossierViewProps) {
             {profile.reports.length > 0 && (
               <a
                 href="#evidence"
-                className="px-3 py-1.5 rounded-full border border-zinc-200 bg-white/85 text-[#52525B] hover:text-[#09090B] hover:border-zinc-400 transition-colors"
+                className="px-3 py-1.5 rounded-full border border-white/10 bg-white/[0.05] text-zinc-400 hover:text-white hover:border-white/25 transition-colors"
               >
                 Evidence ({profile.reports.length})
               </a>
@@ -332,7 +332,7 @@ export function DossierView({ profile }: DossierViewProps) {
             {(profile.ruggedTokens.length > 0 || profile.linkedWallets.length > 0) && (
               <a
                 href="#onchain"
-                className="px-3 py-1.5 rounded-full border border-zinc-200 bg-white/85 text-[#52525B] hover:text-[#09090B] hover:border-zinc-400 transition-colors"
+                className="px-3 py-1.5 rounded-full border border-white/10 bg-white/[0.05] text-zinc-400 hover:text-white hover:border-white/25 transition-colors"
               >
                 On-Chain ({profile.ruggedTokens.length + profile.linkedWallets.length})
               </a>
@@ -341,7 +341,7 @@ export function DossierView({ profile }: DossierViewProps) {
               href={`https://x.com/${encodeURIComponent(profile.currentHandle)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#09090B] text-white hover:bg-zinc-800 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-zinc-100 text-[#09090B] font-semibold hover:bg-white transition-colors"
             >
               <span>Open X Profile</span>
               <ExternalLink className="w-3 h-3" />
@@ -360,17 +360,17 @@ export function DossierView({ profile }: DossierViewProps) {
                 width={56}
                 height={56}
                 onError={() => setAvatarFailed(true)}
-                className="w-14 h-14 rounded-2xl border border-zinc-200 bg-white object-cover shrink-0 shadow-sm"
+                className="w-14 h-14 rounded-2xl border border-white/10 bg-zinc-950/90 object-cover shrink-0 shadow-sm"
               />
             ) : (
-              <div className="w-14 h-14 rounded-2xl bg-[#09090B] text-white font-mono text-base font-semibold flex items-center justify-center shrink-0 shadow-sm">
+              <div className="w-14 h-14 rounded-2xl bg-zinc-100 text-[#09090B] font-mono text-base font-semibold flex items-center justify-center shrink-0 shadow-sm">
                 {profile.currentHandle.slice(0, 2).toUpperCase()}
               </div>
             )}
 
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl sm:text-3xl font-mono font-bold text-[#09090B] tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-mono font-bold text-zinc-100 tracking-tight">
                   @{profile.currentHandle}
                 </h1>
                 <TrustBadge state={profile.trustState} />
@@ -380,16 +380,16 @@ export function DossierView({ profile }: DossierViewProps) {
                   {sev.label}
                 </span>
                 {profile.totalEstimatedStolenUsd > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#09090B] text-white font-mono text-[11px] font-semibold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-zinc-100 text-[#09090B] font-mono text-[11px] font-semibold">
                     Est. Drained: {formatUsd(profile.totalEstimatedStolenUsd)}
                   </span>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[#52525B]">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-zinc-200/90 bg-white/85 font-mono">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/10 bg-white/[0.05] font-mono">
                   <span>Permanent X ID:</span>
-                  <strong className="text-[#09090B] font-semibold">
+                  <strong className="text-zinc-100 font-semibold">
                     {profile.xUserId ?? 'Pending Lock'}
                   </strong>
                 </span>
@@ -397,15 +397,15 @@ export function DossierView({ profile }: DossierViewProps) {
                 {profile.location && (
                   <span
                     title={profile.location}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-zinc-200/90 bg-white/90 font-mono text-[11px] font-medium text-[#09090B]"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/10 bg-white/[0.05] font-mono text-[11px] font-medium text-zinc-100"
                   >
                     <span aria-hidden="true">📍</span>
                     <span>{formatCompactLocation(profile.location)}</span>
                   </span>
                 )}
                 {typeof profile.usernameChangesCount === 'number' && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-amber-500/30 bg-amber-500/10 font-mono text-[11px] font-medium text-amber-900">
-                    <History className="w-3 h-3 text-amber-700 shrink-0" />
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-amber-500/30 bg-amber-500/10 font-mono text-[11px] font-medium text-amber-200">
+                    <History className="w-3 h-3 text-amber-300 shrink-0" />
                     <span>
                       {profile.usernameChangesCount}{' '}
                       {profile.usernameChangesCount === 1 ? 'handle change' : 'handle changes'}
@@ -418,13 +418,13 @@ export function DossierView({ profile }: DossierViewProps) {
                     href={`https://x.com/${encodeURIComponent(reporter)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-zinc-200/90 bg-white/90 font-mono text-[11px] font-medium text-[#09090B] hover:bg-[#09090B] hover:text-white hover:border-[#09090B] transition-colors"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/10 bg-white/[0.05] font-mono text-[11px] font-medium text-zinc-100 hover:bg-zinc-100 hover:text-[#09090B] hover:border-zinc-100 transition-colors"
                   >
                     <span>{`Credited to @${reporter}`}</span>
                     <ExternalLink className="w-2.5 h-2.5" />
                   </a>
                 ))}
-                <span className="font-mono text-[11px] text-[#52525B]">
+                <span className="font-mono text-[11px] text-zinc-400">
                   Updated {new Date(profile.updatedAt).toISOString().slice(0, 10)}
                 </span>
               </div>
@@ -436,7 +436,7 @@ export function DossierView({ profile }: DossierViewProps) {
             {profile.tags.map((tag) => (
               <span
                 key={tag}
-                className="px-3 py-1 rounded-full border border-zinc-200/90 bg-white/90 text-xs font-mono font-medium text-[#09090B] shadow-2xs"
+                className="px-3 py-1 rounded-full border border-white/10 bg-white/[0.05] text-xs font-mono font-medium text-zinc-100 shadow-2xs"
               >
                 {tag}
               </span>
@@ -446,8 +446,8 @@ export function DossierView({ profile }: DossierViewProps) {
 
         {/* Connected Channels & External Links Strip */}
         {channelLinks.length > 0 && (
-          <div className="pt-4 border-t border-zinc-200/75 space-y-2">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[#52525B]">
+          <div className="pt-4 border-t border-white/[0.08] space-y-2">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
               Connected Channels &amp; Token Socials
             </div>
             <div className="flex flex-wrap gap-2">
@@ -457,7 +457,7 @@ export function DossierView({ profile }: DossierViewProps) {
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-zinc-200/90 bg-white/90 text-xs font-mono text-[#09090B] hover:bg-white hover:border-zinc-400 shadow-2xs transition-all"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-white/10 bg-white/[0.05] text-xs font-mono text-zinc-100 hover:bg-white/[0.1] hover:border-white/25 shadow-2xs transition-all"
                 >
                   <ChannelIcon kind={link.kind} url={link.url} />
                   <span>{link.label}</span>
@@ -469,9 +469,9 @@ export function DossierView({ profile }: DossierViewProps) {
         )}
 
         {/* Quick Summary Tiles + Handle History */}
-        <div className="pt-4 border-t border-zinc-200/75 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="pt-4 border-t border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-            <span className="text-[#52525B] uppercase tracking-wider mr-1">
+            <span className="text-zinc-400 uppercase tracking-wider mr-1">
               Handle History ({profile.handleHistory.length}):
             </span>
             {profile.handleHistory.map((h, idx) => (
@@ -479,8 +479,8 @@ export function DossierView({ profile }: DossierViewProps) {
                 <span
                   className={`px-2.5 py-0.5 rounded-full border ${
                     h === profile.currentHandle
-                      ? 'border-[#09090B] bg-[#09090B] text-white font-medium'
-                      : 'border-zinc-200 bg-white/85 text-[#52525B]'
+                      ? 'border-zinc-100 bg-zinc-100 text-[#09090B] font-medium'
+                      : 'border-white/10 bg-white/[0.05] text-zinc-400'
                   }`}
                 >
                   @{h}
@@ -501,23 +501,23 @@ export function DossierView({ profile }: DossierViewProps) {
               <button
                 type="button"
                 onClick={() => setCircleModalOpen(true)}
-                className="px-3 py-1.5 rounded-xl border border-zinc-200/80 bg-white/90 hover:border-[#09090B] transition-colors"
+                className="px-3 py-1.5 rounded-xl border border-white/[0.09] bg-white/[0.05] hover:border-white/30 transition-colors"
               >
-                <div className="text-[10px] uppercase text-[#52525B]">The Circle</div>
-                <div className="text-sm font-bold text-[#09090B]">{profile.associates.length}</div>
+                <div className="text-[10px] uppercase text-zinc-400">The Circle</div>
+                <div className="text-sm font-bold text-zinc-100">{profile.associates.length}</div>
               </button>
             )}
-            <div className="px-3 py-1.5 rounded-xl border border-zinc-200/80 bg-white/75">
-              <div className="text-[10px] uppercase text-[#52525B]">Tokens</div>
-              <div className="text-sm font-bold text-[#09090B]">{profile.ruggedTokens.length}</div>
+            <div className="px-3 py-1.5 rounded-xl border border-white/[0.09] bg-white/[0.03]">
+              <div className="text-[10px] uppercase text-zinc-400">Tokens</div>
+              <div className="text-sm font-bold text-zinc-100">{profile.ruggedTokens.length}</div>
             </div>
-            <div className="px-3 py-1.5 rounded-xl border border-zinc-200/80 bg-white/75">
-              <div className="text-[10px] uppercase text-[#52525B]">Wallets</div>
-              <div className="text-sm font-bold text-[#09090B]">{profile.linkedWallets.length}</div>
+            <div className="px-3 py-1.5 rounded-xl border border-white/[0.09] bg-white/[0.03]">
+              <div className="text-[10px] uppercase text-zinc-400">Wallets</div>
+              <div className="text-sm font-bold text-zinc-100">{profile.linkedWallets.length}</div>
             </div>
-            <div className="px-3 py-1.5 rounded-xl border border-zinc-200/80 bg-white/75">
-              <div className="text-[10px] uppercase text-[#52525B]">Proofs</div>
-              <div className="text-sm font-bold text-[#09090B]">{profile.reports.length}</div>
+            <div className="px-3 py-1.5 rounded-xl border border-white/[0.09] bg-white/[0.03]">
+              <div className="text-[10px] uppercase text-zinc-400">Proofs</div>
+              <div className="text-sm font-bold text-zinc-100">{profile.reports.length}</div>
             </div>
           </div>
         </div>
@@ -540,18 +540,18 @@ export function DossierView({ profile }: DossierViewProps) {
       <section id="evidence" className="space-y-3">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
-            <FileText className="w-4 h-4 text-[#09090B]" />
-            <h2 className="font-mono text-xs uppercase tracking-wider font-semibold text-[#09090B]">
+            <FileText className="w-4 h-4 text-zinc-100" />
+            <h2 className="font-mono text-xs uppercase tracking-wider font-semibold text-zinc-100">
               Verified Evidence &amp; Incident Reports ({profile.reports.length})
             </h2>
           </div>
-          <span className="text-[11px] font-mono text-[#52525B]">
+          <span className="text-[11px] font-mono text-zinc-400">
             Screenshots stripped of EXIF &amp; archived
           </span>
         </div>
 
         {profile.reports.length === 0 ? (
-          <div className="glass-card rounded-3xl p-8 text-center text-xs font-mono text-[#52525B]">
+          <div className="glass-card rounded-3xl p-8 text-center text-xs font-mono text-zinc-400">
             No approved incident reports attached to this profile yet.
           </div>
         ) : (
@@ -579,10 +579,10 @@ export function DossierView({ profile }: DossierViewProps) {
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2.5 py-1 rounded-full bg-[#09090B] text-white font-mono text-[11px] font-medium">
+                        <span className="px-2.5 py-1 rounded-full bg-zinc-100 text-[#09090B] font-mono text-[11px] font-medium">
                           {rep.scamType}
                         </span>
-                        <span className="px-2.5 py-1 rounded-full border border-zinc-200 bg-white/85 font-mono text-[11px] text-[#52525B]">
+                        <span className="px-2.5 py-1 rounded-full border border-white/10 bg-white/[0.05] font-mono text-[11px] text-zinc-400">
                           Report #{idx + 1} · @{rep.submittedHandle}
                         </span>
                         {rep.reportedBy && (
@@ -590,31 +590,31 @@ export function DossierView({ profile }: DossierViewProps) {
                             href={`https://x.com/${encodeURIComponent(rep.reportedBy.replace(/^@+/, ''))}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-zinc-200 bg-white text-[#09090B] font-mono text-[11px] font-medium hover:bg-[#09090B] hover:text-white hover:border-[#09090B] transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-white/10 bg-zinc-950/90 text-zinc-100 font-mono text-[11px] font-medium hover:bg-zinc-100 hover:text-[#09090B] hover:border-zinc-100 transition-colors"
                           >
                             <span>{`Credited to @${rep.reportedBy.replace(/^@+/, '')}`}</span>
                             <ExternalLink className="w-2.5 h-2.5" />
                           </a>
                         )}
                       </div>
-                      <span className="font-mono text-xs text-[#52525B]">
+                      <span className="font-mono text-xs text-zinc-400">
                         {new Date(rep.createdAt).toISOString().slice(0, 10)}
                       </span>
                     </div>
 
-                    <div className="rounded-2xl border border-zinc-200/80 bg-white/80 p-4">
+                    <div className="rounded-2xl border border-white/[0.09] bg-white/[0.04] p-4">
                       <LinkifiedDescription text={rep.description} />
                     </div>
 
                     {(rep.txidOrCa || safeArchive) && (
-                      <div className="rounded-2xl border border-zinc-200/80 bg-white/75 p-4 space-y-3">
+                      <div className="rounded-2xl border border-white/[0.09] bg-white/[0.03] p-4 space-y-3">
                         {rep.txidOrCa && (
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <div className="text-[10px] font-mono uppercase text-[#52525B]">
+                              <div className="text-[10px] font-mono uppercase text-zinc-400">
                                 Referenced Contract / TXID
                               </div>
-                              <div className="font-mono text-xs text-[#09090B] break-all mt-0.5">
+                              <div className="font-mono text-xs text-zinc-100 break-all mt-0.5">
                                 {rep.txidOrCa}
                               </div>
                             </div>
@@ -631,7 +631,7 @@ export function DossierView({ profile }: DossierViewProps) {
                                   href={link.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-white text-[11px] font-mono text-[#09090B] hover:bg-[#09090B] hover:text-white hover:border-[#09090B] transition-colors"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/10 bg-zinc-950/90 text-[11px] font-mono text-zinc-100 hover:bg-zinc-100 hover:text-[#09090B] hover:border-zinc-100 transition-colors"
                                 >
                                   <span>{link.label}</span>
                                   <ExternalLink className="w-2.5 h-2.5" />
@@ -644,7 +644,7 @@ export function DossierView({ profile }: DossierViewProps) {
                               href={txLink}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-white text-[11px] font-mono text-[#09090B] hover:bg-[#09090B] hover:text-white transition-colors"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/10 bg-zinc-950/90 text-[11px] font-mono text-zinc-100 hover:bg-zinc-100 hover:text-[#09090B] transition-colors"
                             >
                               <span>Explorer Lookup</span>
                               <ExternalLink className="w-2.5 h-2.5" />
@@ -656,7 +656,7 @@ export function DossierView({ profile }: DossierViewProps) {
                               href={safeArchive.toString()}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-white text-[11px] font-mono text-[#09090B] hover:bg-[#09090B] hover:text-white transition-colors"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/10 bg-zinc-950/90 text-[11px] font-mono text-zinc-100 hover:bg-zinc-100 hover:text-[#09090B] transition-colors"
                             >
                               <span>Source Link</span>
                               <ExternalLink className="w-2.5 h-2.5" />
@@ -670,7 +670,7 @@ export function DossierView({ profile }: DossierViewProps) {
                   {hasImages && (
                     <div className={useFullWidthGallery ? 'lg:col-span-12 space-y-2' : 'lg:col-span-5'}>
                       {useFullWidthGallery && (
-                        <div className="text-[11px] font-mono uppercase tracking-wider text-[#52525B]">
+                        <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
                           Attached Chart &amp; Evidence Screenshots ({rep.proofImages.length})
                         </div>
                       )}
@@ -689,17 +689,17 @@ export function DossierView({ profile }: DossierViewProps) {
         {!hasOnChainAssets ? (
           <div className="glass-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-[#09090B]">
-                <Wallet className="w-3.5 h-3.5 text-[#52525B]" />
+              <div className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-zinc-100">
+                <Wallet className="w-3.5 h-3.5 text-zinc-400" />
                 <span>On-Chain Wallet / Token Attribution Pending</span>
               </div>
-              <p className="text-xs text-[#52525B]">
+              <p className="text-xs text-zinc-400">
                 No wallet addresses or token contract addresses have been linked to @{profile.currentHandle} yet.
               </p>
             </div>
             <Link
               href={`/submit?handle=${encodeURIComponent(profile.currentHandle)}`}
-              className="px-4 py-2 rounded-full bg-[#09090B] text-white text-xs font-mono hover:bg-zinc-800 transition-colors shrink-0"
+              className="px-4 py-2 rounded-full bg-zinc-100 text-[#09090B] text-xs font-mono hover:bg-white transition-colors shrink-0"
             >
               Submit Wallet / CA →
             </Link>
@@ -708,12 +708,12 @@ export function DossierView({ profile }: DossierViewProps) {
           <>
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
-            <Activity className="w-4 h-4 text-[#09090B]" />
-            <h2 className="font-mono text-xs uppercase tracking-wider font-semibold text-[#09090B]">
+            <Activity className="w-4 h-4 text-zinc-100" />
+            <h2 className="font-mono text-xs uppercase tracking-wider font-semibold text-zinc-100">
               On-Chain Tokens, Wallets &amp; Live Inspector
             </h2>
           </div>
-          <span className="text-[11px] font-mono text-[#52525B]">
+          <span className="text-[11px] font-mono text-zinc-400">
             Click any token or wallet on the left to inspect live data
           </span>
         </div>
@@ -724,14 +724,14 @@ export function DossierView({ profile }: DossierViewProps) {
             {/* Tokens Panel */}
             <div className="glass-card rounded-3xl p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider font-semibold text-[#09090B]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider font-semibold text-zinc-100">
                   <Coins className="w-3.5 h-3.5" />
                   <span>Tokens ({profile.ruggedTokens.length})</span>
                 </span>
               </div>
 
               {profile.ruggedTokens.length === 0 ? (
-                <p className="py-4 text-xs font-mono text-[#52525B] text-center">
+                <p className="py-4 text-xs font-mono text-zinc-400 text-center">
                   No token contract addresses recorded.
                 </p>
               ) : (
@@ -744,8 +744,8 @@ export function DossierView({ profile }: DossierViewProps) {
                         key={`${token.chain}-${token.ca}-${idx}`}
                         className={`rounded-2xl p-3.5 border transition-all space-y-2.5 ${
                           isActive
-                            ? 'bg-white border-[#09090B] ring-1 ring-[#09090B] shadow-sm'
-                            : 'bg-white/75 border-zinc-200/85 hover:bg-white hover:border-zinc-400'
+                            ? 'bg-zinc-950/90 border-white/30 ring-1 ring-[#09090B] shadow-sm'
+                            : 'bg-white/[0.03] border-white/10 hover:bg-white/[0.1] hover:border-white/25'
                         }`}
                       >
                         <button
@@ -755,35 +755,35 @@ export function DossierView({ profile }: DossierViewProps) {
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="font-semibold text-sm text-[#09090B] truncate">
+                              <span className="font-semibold text-sm text-zinc-100 truncate">
                                 {token.name}
                               </span>
-                              <span className="px-1.5 py-0.5 rounded bg-[#09090B] text-white font-mono text-[10px]">
+                              <span className="px-1.5 py-0.5 rounded bg-zinc-100 text-[#09090B] font-mono text-[10px]">
                                 {token.ticker}
                               </span>
                             </div>
-                            <span className="px-2 py-0.5 rounded border border-zinc-200 bg-zinc-50 font-mono text-[10px] text-[#52525B] shrink-0">
+                            <span className="px-2 py-0.5 rounded border border-white/10 bg-white/[0.03] font-mono text-[10px] text-zinc-400 shrink-0">
                               {token.chain}
                             </span>
                           </div>
 
                           <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-                            <span className="text-[#52525B] truncate">{token.ca}</span>
+                            <span className="text-zinc-400 truncate">{token.ca}</span>
                           </div>
 
                           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
                             <span
                               className={
                                 token.rugType === 'Live Reference Feed'
-                                  ? 'text-emerald-700 font-medium'
-                                  : 'text-amber-700 font-medium'
+                                  ? 'text-emerald-300 font-medium'
+                                  : 'text-amber-300 font-medium'
                               }
                             >
                               {token.rugType}
                               {token.ruggedAt ? ` · ${token.ruggedAt}` : ''}
                             </span>
                             {isActive && (
-                              <span className="text-[10px] text-[#09090B] font-semibold">
+                              <span className="text-[10px] text-zinc-100 font-semibold">
                                 ● Live Inspector
                               </span>
                             )}
@@ -791,7 +791,7 @@ export function DossierView({ profile }: DossierViewProps) {
                         </button>
 
                         {/* Compact Direct Trace Row */}
-                        <div className="pt-2 border-t border-zinc-200/70 flex flex-wrap items-center gap-1">
+                        <div className="pt-2 border-t border-white/[0.08] flex flex-wrap items-center gap-1">
                           <CopyButton value={token.ca} label="CA" />
                           {getTokenExplorerLinks(token.chain, token.ca).map((link) => (
                             <a
@@ -799,7 +799,7 @@ export function DossierView({ profile }: DossierViewProps) {
                               href={link.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-zinc-200 bg-zinc-50/90 text-[10px] font-mono text-[#09090B] hover:bg-[#09090B] hover:text-white transition-colors"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-white/10 bg-white/[0.04] text-[10px] font-mono text-zinc-100 hover:bg-zinc-100 hover:text-[#09090B] transition-colors"
                             >
                               <span>{link.label}</span>
                               <ExternalLink className="w-2.5 h-2.5" />
@@ -816,14 +816,14 @@ export function DossierView({ profile }: DossierViewProps) {
             {/* Linked Wallets Panel */}
             <div className="glass-card rounded-3xl p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider font-semibold text-[#09090B]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider font-semibold text-zinc-100">
                   <Wallet className="w-3.5 h-3.5" />
                   <span>Linked Wallets ({profile.linkedWallets.length})</span>
                 </span>
               </div>
 
               {profile.linkedWallets.length === 0 ? (
-                <p className="py-4 text-xs font-mono text-[#52525B] text-center">
+                <p className="py-4 text-xs font-mono text-zinc-400 text-center">
                   No linked wallets attached yet.
                 </p>
               ) : (
@@ -836,8 +836,8 @@ export function DossierView({ profile }: DossierViewProps) {
                         key={`${wallet.chain}-${wallet.address}-${idx}`}
                         className={`rounded-2xl p-3.5 border transition-all space-y-2.5 ${
                           isActive
-                            ? 'bg-white border-[#09090B] ring-1 ring-[#09090B] shadow-sm'
-                            : 'bg-white/75 border-zinc-200/85 hover:bg-white hover:border-zinc-400'
+                            ? 'bg-zinc-950/90 border-white/30 ring-1 ring-[#09090B] shadow-sm'
+                            : 'bg-white/[0.03] border-white/10 hover:bg-white/[0.1] hover:border-white/25'
                         }`}
                       >
                         <button
@@ -847,28 +847,28 @@ export function DossierView({ profile }: DossierViewProps) {
                         >
                           <div className="flex flex-wrap items-center justify-between gap-1.5">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="px-2 py-0.5 rounded bg-[#09090B] text-white font-mono text-[10px]">
+                              <span className="px-2 py-0.5 rounded bg-zinc-100 text-[#09090B] font-mono text-[10px]">
                                 {wallet.chain}
                               </span>
                               {wallet.label && (
-                                <span className="px-2 py-0.5 rounded border border-zinc-200 bg-zinc-50 font-mono text-[10px] text-[#09090B]">
+                                <span className="px-2 py-0.5 rounded border border-white/10 bg-white/[0.03] font-mono text-[10px] text-zinc-100">
                                   {wallet.label}
                                 </span>
                               )}
                             </div>
                             {typeof wallet.estimatedStolenUsd === 'number' &&
                               wallet.estimatedStolenUsd > 0 && (
-                                <span className="font-mono text-[11px] font-semibold text-[#09090B]">
+                                <span className="font-mono text-[11px] font-semibold text-zinc-100">
                                   {formatUsd(wallet.estimatedStolenUsd)}
                                 </span>
                               )}
                           </div>
-                          <p className="font-mono text-xs text-[#52525B] break-all">
+                          <p className="font-mono text-xs text-zinc-400 break-all">
                             {wallet.address}
                           </p>
                         </button>
 
-                        <div className="pt-2 border-t border-zinc-200/70 flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="pt-2 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-1.5">
                           <div className="flex items-center gap-1.5">
                             <CopyButton value={wallet.address} label="Copy" />
                             <a
@@ -878,7 +878,7 @@ export function DossierView({ profile }: DossierViewProps) {
                               )}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-zinc-200 bg-zinc-50/90 text-[10px] font-mono text-[#09090B] hover:bg-[#09090B] hover:text-white transition-colors"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-white/10 bg-white/[0.04] text-[10px] font-mono text-zinc-100 hover:bg-zinc-100 hover:text-[#09090B] transition-colors"
                             >
                               <span>Explorer</span>
                               <ExternalLink className="w-2.5 h-2.5" />
@@ -887,7 +887,7 @@ export function DossierView({ profile }: DossierViewProps) {
                           <button
                             type="button"
                             onClick={() => setSelected({ kind: 'wallet', wallet, index: idx })}
-                            className="text-[11px] font-mono font-medium text-[#09090B] hover:underline"
+                            className="text-[11px] font-mono font-medium text-zinc-100 hover:underline"
                           >
                             {isActive ? '● Inspecting TXs' : 'Inspect TXs →'}
                           </button>
@@ -903,26 +903,26 @@ export function DossierView({ profile }: DossierViewProps) {
           {/* RIGHT COLUMN: LIVE ON-CHAIN TELEMETRY INSPECTOR */}
           <div className="lg:col-span-7 glass-card rounded-3xl overflow-hidden min-h-[520px] flex flex-col">
             {!selected ? (
-              <div className="flex-1 flex flex-col items-center justify-center p-10 text-center text-xs font-mono text-[#52525B] gap-2">
+              <div className="flex-1 flex flex-col items-center justify-center p-10 text-center text-xs font-mono text-zinc-400 gap-2">
                 <Activity className="w-5 h-5 text-zinc-400" />
                 <span>Select a Token CA or Wallet to view live on-chain telemetry.</span>
               </div>
             ) : selected.kind === 'token' ? (
               <>
-                <div className="px-5 py-4 border-b border-zinc-200/75 bg-white/65 space-y-2.5">
+                <div className="px-5 py-4 border-b border-white/[0.08] bg-white/[0.03] space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2 min-w-0">
-                      <span className="text-base font-semibold text-[#09090B]">
+                      <span className="text-base font-semibold text-zinc-100">
                         {selected.token.name}
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-[#09090B] text-white font-mono text-[11px]">
+                      <span className="px-2 py-0.5 rounded bg-zinc-100 text-[#09090B] font-mono text-[11px]">
                         {selected.token.ticker}
                       </span>
-                      <span className="px-2 py-0.5 rounded border border-zinc-200 bg-white font-mono text-[11px] text-[#52525B]">
+                      <span className="px-2 py-0.5 rounded border border-white/10 bg-zinc-950/90 font-mono text-[11px] text-zinc-400">
                         {selected.token.chain}
                       </span>
                       {tokenIntel?.isDemoFallback && (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-800 font-mono text-[10px]">
+                        <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 font-mono text-[10px]">
                           Simulated Demo Feed
                         </span>
                       )}
@@ -930,7 +930,7 @@ export function DossierView({ profile }: DossierViewProps) {
                     <CopyButton value={selected.token.ca} label="Copy CA" />
                   </div>
 
-                  <div className="font-mono text-xs text-[#52525B] break-all">
+                  <div className="font-mono text-xs text-zinc-400 break-all">
                     {selected.token.ca}
                   </div>
 
@@ -941,7 +941,7 @@ export function DossierView({ profile }: DossierViewProps) {
                         href={link.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-white/95 text-[11px] font-mono text-[#09090B] hover:bg-[#09090B] hover:text-white hover:border-[#09090B] transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/10 bg-white/[0.06] text-[11px] font-mono text-zinc-100 hover:bg-zinc-100 hover:text-[#09090B] hover:border-zinc-100 transition-colors"
                       >
                         <span>{link.label}</span>
                         <ExternalLink className="w-2.5 h-2.5" />
@@ -952,7 +952,7 @@ export function DossierView({ profile }: DossierViewProps) {
                         href={getTxExplorerUrl(selected.token.chain as TokenChain, selected.token.txHash)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-white/95 text-[11px] font-mono text-[#52525B] hover:text-[#09090B]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/10 bg-white/[0.06] text-[11px] font-mono text-zinc-400 hover:text-white"
                       >
                         <span>Deployer TX</span>
                         <ExternalLink className="w-2.5 h-2.5" />
@@ -963,7 +963,7 @@ export function DossierView({ profile }: DossierViewProps) {
                         href={selected.token.xUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-white/95 text-[11px] font-mono text-[#09090B] hover:bg-[#09090B] hover:text-white transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/10 bg-white/[0.06] text-[11px] font-mono text-zinc-100 hover:bg-zinc-100 hover:text-[#09090B] transition-colors"
                       >
                         <span>Coin X</span>
                         <ExternalLink className="w-2.5 h-2.5" />
@@ -974,7 +974,7 @@ export function DossierView({ profile }: DossierViewProps) {
                         href={selected.token.telegramUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-white/95 text-[11px] font-mono text-[#09090B] hover:bg-[#09090B] hover:text-white transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/10 bg-white/[0.06] text-[11px] font-mono text-zinc-100 hover:bg-zinc-100 hover:text-[#09090B] transition-colors"
                       >
                         <span>Coin TG</span>
                         <ExternalLink className="w-2.5 h-2.5" />
@@ -985,38 +985,38 @@ export function DossierView({ profile }: DossierViewProps) {
 
                 <div className="p-5 space-y-4">
                   {loadingInspector && !tokenIntel ? (
-                    <div className="py-16 flex items-center justify-center gap-2 text-xs font-mono text-[#52525B]">
+                    <div className="py-16 flex items-center justify-center gap-2 text-xs font-mono text-zinc-400">
                       <Loader2 className="w-4 h-4 animate-spin" />
                       <span>Fetching live DexScreener, GeckoTerminal swaps &amp; RugCheck...</span>
                     </div>
                   ) : tokenIntel ? (
                     <>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        <div className="rounded-xl border border-zinc-200/80 bg-white/85 p-3">
-                          <div className="text-[10px] font-mono uppercase text-[#52525B]">Price</div>
-                          <div className="text-sm font-mono font-semibold text-[#09090B] mt-0.5 truncate">
+                        <div className="rounded-xl border border-white/[0.09] bg-white/[0.05] p-3">
+                          <div className="text-[10px] font-mono uppercase text-zinc-400">Price</div>
+                          <div className="text-sm font-mono font-semibold text-zinc-100 mt-0.5 truncate">
                             {tokenIntel.priceUsd ? `$${tokenIntel.priceUsd}` : '—'}
                           </div>
                         </div>
-                        <div className="rounded-xl border border-zinc-200/80 bg-white/85 p-3">
-                          <div className="text-[10px] font-mono uppercase text-[#52525B]">Liquidity</div>
-                          <div className="text-sm font-mono font-semibold text-[#09090B] mt-0.5">
+                        <div className="rounded-xl border border-white/[0.09] bg-white/[0.05] p-3">
+                          <div className="text-[10px] font-mono uppercase text-zinc-400">Liquidity</div>
+                          <div className="text-sm font-mono font-semibold text-zinc-100 mt-0.5">
                             {formatUsd(tokenIntel.liquidityUsd)}
                           </div>
                         </div>
-                        <div className="rounded-xl border border-zinc-200/80 bg-white/85 p-3">
-                          <div className="text-[10px] font-mono uppercase text-[#52525B]">Market Cap</div>
-                          <div className="text-sm font-mono font-semibold text-[#09090B] mt-0.5">
+                        <div className="rounded-xl border border-white/[0.09] bg-white/[0.05] p-3">
+                          <div className="text-[10px] font-mono uppercase text-zinc-400">Market Cap</div>
+                          <div className="text-sm font-mono font-semibold text-zinc-100 mt-0.5">
                             {formatUsd(tokenIntel.marketCap ?? tokenIntel.fdv)}
                           </div>
                         </div>
-                        <div className="rounded-xl border border-zinc-200/80 bg-white/85 p-3">
-                          <div className="text-[10px] font-mono uppercase text-[#52525B]">24h Change</div>
+                        <div className="rounded-xl border border-white/[0.09] bg-white/[0.05] p-3">
+                          <div className="text-[10px] font-mono uppercase text-zinc-400">24h Change</div>
                           <div
                             className={`text-sm font-mono font-semibold mt-0.5 ${
                               (tokenIntel.priceChange24h ?? 0) < 0
-                                ? 'text-rose-600'
-                                : 'text-emerald-600'
+                                ? 'text-rose-400'
+                                : 'text-emerald-400'
                             }`}
                           >
                             {tokenIntel.priceChange24h !== null
@@ -1026,9 +1026,9 @@ export function DossierView({ profile }: DossierViewProps) {
                         </div>
                       </div>
 
-                      <div className="rounded-xl border border-zinc-200/80 bg-white/85 p-3.5 space-y-2">
+                      <div className="rounded-xl border border-white/[0.09] bg-white/[0.05] p-3.5 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
-                          <span className="text-[#52525B] uppercase">
+                          <span className="text-zinc-400 uppercase">
                             Buy vs. Sell Activity ({tokenIntel.dexId ?? selected.token.chain})
                           </span>
                           <div className="inline-flex gap-1">
@@ -1039,8 +1039,8 @@ export function DossierView({ profile }: DossierViewProps) {
                                 onClick={() => setTxnWindow(w)}
                                 className={`px-2 py-0.5 rounded-md uppercase transition-colors ${
                                   txnWindow === w
-                                    ? 'bg-[#09090B] text-white'
-                                    : 'bg-zinc-100 text-[#52525B] hover:text-[#09090B]'
+                                    ? 'bg-zinc-100 text-[#09090B]'
+                                    : 'bg-white/[0.06] text-zinc-400 hover:text-white'
                                 }`}
                               >
                                 {w}
@@ -1057,42 +1057,42 @@ export function DossierView({ profile }: DossierViewProps) {
                         </div>
 
                         <div className="flex items-center justify-between text-xs font-mono">
-                          <span className="text-emerald-700 font-medium">
+                          <span className="text-emerald-300 font-medium">
                             Buys: {activeWindowStats.buys.toLocaleString('en-US')} ({buyPct}%)
                           </span>
-                          <span className="text-rose-700 font-medium">
+                          <span className="text-rose-300 font-medium">
                             Sells: {activeWindowStats.sells.toLocaleString('en-US')} ({100 - buyPct}%)
                           </span>
                         </div>
                       </div>
 
                       {tokenIntel.rugCheck && (
-                        <div className="rounded-xl border border-zinc-200/80 bg-white/85 p-3.5 space-y-2.5">
+                        <div className="rounded-xl border border-white/[0.09] bg-white/[0.05] p-3.5 space-y-2.5">
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-                            <span className="inline-flex items-center gap-1.5 font-medium text-[#09090B]">
+                            <span className="inline-flex items-center gap-1.5 font-medium text-zinc-100">
                               <ShieldAlert className="w-3.5 h-3.5" />
                               <span>RugCheck Security Summary</span>
                             </span>
                             <div className="flex flex-wrap items-center gap-1.5">
                               {typeof tokenIntel.rugCheck.insidersDetected === 'number' &&
                                 tokenIntel.rugCheck.insidersDetected > 0 && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800 text-[11px] font-medium">
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 text-[11px] font-medium">
                                     <Users className="w-3 h-3" />
                                     {tokenIntel.rugCheck.insidersDetected} Insiders Flagged
                                   </span>
                                 )}
                               {tokenIntel.rugCheck.lpLockedPct !== null && (
-                                <span className="px-2 py-0.5 rounded bg-zinc-100 text-[#09090B] text-[11px]">
+                                <span className="px-2 py-0.5 rounded bg-white/[0.06] text-zinc-100 text-[11px]">
                                   LP Locked: {tokenIntel.rugCheck.lpLockedPct.toFixed(1)}%
                                 </span>
                               )}
                               <span
                                 className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
                                   tokenIntel.rugCheck.scoreNormalised >= 50
-                                    ? 'bg-rose-500/15 text-rose-700'
+                                    ? 'bg-rose-500/15 text-rose-300'
                                     : tokenIntel.rugCheck.scoreNormalised >= 15
-                                      ? 'bg-amber-500/15 text-amber-800'
-                                      : 'bg-emerald-500/15 text-emerald-700'
+                                      ? 'bg-amber-500/15 text-amber-300'
+                                      : 'bg-emerald-500/15 text-emerald-300'
                                 }`}
                               >
                                 Risk Score: {tokenIntel.rugCheck.scoreNormalised}/100
@@ -1101,14 +1101,14 @@ export function DossierView({ profile }: DossierViewProps) {
                           </div>
 
                           {tokenIntel.rugCheck.creator && (
-                            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-zinc-200/70 text-[11px] font-mono">
-                              <span className="text-[#52525B]">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/[0.08] text-[11px] font-mono">
+                              <span className="text-zinc-400">
                                 On-Chain Creator:{' '}
                                 <a
                                   href={`https://solscan.io/account/${encodeURIComponent(tokenIntel.rugCheck.creator)}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-[#09090B] font-medium hover:underline"
+                                  className="text-zinc-100 font-medium hover:underline"
                                 >
                                   {shortenAddr(tokenIntel.rugCheck.creator)}
                                 </a>
@@ -1123,7 +1123,7 @@ export function DossierView({ profile }: DossierViewProps) {
                                 <span
                                   key={`${risk.name}-${rIdx}`}
                                   title={risk.description}
-                                  className="px-2 py-0.5 rounded-md border border-zinc-200 bg-zinc-50 text-[11px] font-mono text-[#52525B]"
+                                  className="px-2 py-0.5 rounded-md border border-white/10 bg-white/[0.03] text-[11px] font-mono text-zinc-400"
                                 >
                                   {risk.name}
                                 </span>
@@ -1133,8 +1133,8 @@ export function DossierView({ profile }: DossierViewProps) {
                         </div>
                       )}
 
-                      <div className="rounded-xl border border-zinc-200/80 bg-white/90 overflow-hidden">
-                        <div className="px-3.5 py-2.5 border-b border-zinc-200/75 flex items-center justify-between text-[11px] font-mono uppercase text-[#52525B]">
+                      <div className="rounded-xl border border-white/[0.09] bg-white/[0.05] overflow-hidden">
+                        <div className="px-3.5 py-2.5 border-b border-white/[0.08] flex items-center justify-between text-[11px] font-mono uppercase text-zinc-400">
                           <span>
                             {tokenIntel.isDemoFallback
                               ? 'Recent Trades (Simulated Demo Feed)'
@@ -1144,14 +1144,14 @@ export function DossierView({ profile }: DossierViewProps) {
                         </div>
 
                         {tokenIntel.trades.length === 0 ? (
-                          <div className="p-6 text-center text-xs font-mono text-[#52525B]">
+                          <div className="p-6 text-center text-xs font-mono text-zinc-400">
                             No recent trades indexed for this pool.
                           </div>
                         ) : (
                           <div className="overflow-x-auto">
                             <table className="w-full text-left border-collapse text-xs font-mono">
                               <thead>
-                                <tr className="border-b border-zinc-200/70 text-[10px] uppercase text-[#52525B] bg-zinc-50/70">
+                                <tr className="border-b border-white/[0.08] text-[10px] uppercase text-zinc-400 bg-white/[0.03]">
                                   <th className="py-2 px-3">Type</th>
                                   <th className="py-2 px-3">USD</th>
                                   <th className="py-2 px-3">Tokens</th>
@@ -1168,23 +1168,23 @@ export function DossierView({ profile }: DossierViewProps) {
                                   return (
                                     <tr
                                       key={`${tr.txHash}-${tIdx}`}
-                                      className="hover:bg-zinc-50/80 transition-colors"
+                                      className="hover:bg-white/[0.08] transition-colors"
                                     >
                                       <td className="py-2 px-3">
                                         <span
                                           className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
                                             tr.kind === 'buy'
-                                              ? 'bg-emerald-500/15 text-emerald-700'
-                                              : 'bg-rose-500/15 text-rose-700'
+                                              ? 'bg-emerald-500/15 text-emerald-300'
+                                              : 'bg-rose-500/15 text-rose-300'
                                           }`}
                                         >
                                           {tr.kind}
                                         </span>
                                       </td>
-                                      <td className="py-2 px-3 font-medium text-[#09090B]">
+                                      <td className="py-2 px-3 font-medium text-zinc-100">
                                         {formatUsd(tr.volumeUsd)}
                                       </td>
-                                      <td className="py-2 px-3 text-[#52525B]">
+                                      <td className="py-2 px-3 text-zinc-400">
                                         {formatCompactNumber(tr.tokenAmount)}
                                       </td>
                                       <td className="py-2 px-3">
@@ -1192,13 +1192,13 @@ export function DossierView({ profile }: DossierViewProps) {
                                           href={makerHref}
                                           target="_blank"
                                           rel="noopener noreferrer"
-                                          className="inline-flex items-center gap-1 text-[#09090B] hover:underline"
+                                          className="inline-flex items-center gap-1 text-zinc-100 hover:underline"
                                         >
                                           <span>{shortenAddr(tr.maker)}</span>
                                           <ExternalLink className="w-2.5 h-2.5 text-zinc-400" />
                                         </a>
                                       </td>
-                                      <td className="py-2 px-3 text-right text-[#52525B]">
+                                      <td className="py-2 px-3 text-right text-zinc-400">
                                         {tokenIntel.isDemoFallback ? (
                                           <span>{formatTimeAgo(tr.timestamp)}</span>
                                         ) : (
@@ -1206,7 +1206,7 @@ export function DossierView({ profile }: DossierViewProps) {
                                             href={getTxExplorerUrl(selected.token.chain, tr.txHash)}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1 hover:text-[#09090B] hover:underline"
+                                            className="inline-flex items-center gap-1 hover:text-white hover:underline"
                                           >
                                             <span>{formatTimeAgo(tr.timestamp)}</span>
                                             <ExternalLink className="w-2.5 h-2.5 text-zinc-400" />
@@ -1228,20 +1228,20 @@ export function DossierView({ profile }: DossierViewProps) {
             ) : (
               /* WALLET INSPECTOR */
               <>
-                <div className="px-5 py-4 border-b border-zinc-200/75 bg-white/65 space-y-2">
+                <div className="px-5 py-4 border-b border-white/[0.08] bg-white/[0.03] space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded bg-[#09090B] text-white font-mono text-[11px]">
+                      <span className="px-2.5 py-0.5 rounded bg-zinc-100 text-[#09090B] font-mono text-[11px]">
                         {selected.wallet.chain}
                       </span>
                       {selected.wallet.label && (
-                        <span className="px-2.5 py-0.5 rounded border border-zinc-200 bg-white font-mono text-[11px] text-[#09090B]">
+                        <span className="px-2.5 py-0.5 rounded border border-white/10 bg-zinc-950/90 font-mono text-[11px] text-zinc-100">
                           {selected.wallet.label}
                         </span>
                       )}
                       {typeof selected.wallet.estimatedStolenUsd === 'number' &&
                         selected.wallet.estimatedStolenUsd > 0 && (
-                          <span className="px-2.5 py-0.5 rounded-full bg-zinc-100 font-mono text-[11px] font-semibold text-[#09090B]">
+                          <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] font-mono text-[11px] font-semibold text-zinc-100">
                             Est. Stolen: {formatUsd(selected.wallet.estimatedStolenUsd)}
                           </span>
                         )}
@@ -1256,7 +1256,7 @@ export function DossierView({ profile }: DossierViewProps) {
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-white text-[11px] font-mono text-[#09090B] hover:bg-[#09090B] hover:text-white transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/10 bg-zinc-950/90 text-[11px] font-mono text-zinc-100 hover:bg-zinc-100 hover:text-[#09090B] transition-colors"
                       >
                         <span>Explorer</span>
                         <ExternalLink className="w-3 h-3" />
@@ -1264,55 +1264,55 @@ export function DossierView({ profile }: DossierViewProps) {
                     </div>
                   </div>
 
-                  <div className="font-mono text-xs text-[#52525B] break-all">
+                  <div className="font-mono text-xs text-zinc-400 break-all">
                     {selected.wallet.address}
                   </div>
                 </div>
 
                 <div className="p-5 space-y-4">
                   {loadingInspector && !walletIntel ? (
-                    <div className="py-16 flex items-center justify-center gap-2 text-xs font-mono text-[#52525B]">
+                    <div className="py-16 flex items-center justify-center gap-2 text-xs font-mono text-zinc-400">
                       <Loader2 className="w-4 h-4 animate-spin" />
                       <span>Loading live wallet transactions...</span>
                     </div>
                   ) : walletIntel ? (
                     <>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        <div className="rounded-xl border border-zinc-200/80 bg-white/85 p-3">
-                          <div className="text-[10px] font-mono uppercase text-[#52525B]">Source</div>
-                          <div className="text-xs font-mono font-semibold text-[#09090B] mt-1">
+                        <div className="rounded-xl border border-white/[0.09] bg-white/[0.05] p-3">
+                          <div className="text-[10px] font-mono uppercase text-zinc-400">Source</div>
+                          <div className="text-xs font-mono font-semibold text-zinc-100 mt-1">
                             {walletIntel.source}
                           </div>
                         </div>
-                        <div className="rounded-xl border border-zinc-200/80 bg-white/85 p-3">
-                          <div className="text-[10px] font-mono uppercase text-[#52525B]">Balance</div>
-                          <div className="text-xs font-mono font-semibold text-[#09090B] mt-1">
+                        <div className="rounded-xl border border-white/[0.09] bg-white/[0.05] p-3">
+                          <div className="text-[10px] font-mono uppercase text-zinc-400">Balance</div>
+                          <div className="text-xs font-mono font-semibold text-zinc-100 mt-1">
                             {walletIntel.balanceLabel ?? 'Check Explorer'}
                           </div>
                         </div>
-                        <div className="rounded-xl border border-zinc-200/80 bg-white/85 p-3">
-                          <div className="text-[10px] font-mono uppercase text-[#52525B]">Activity</div>
-                          <div className="text-xs font-mono font-semibold text-[#09090B] mt-1">
+                        <div className="rounded-xl border border-white/[0.09] bg-white/[0.05] p-3">
+                          <div className="text-[10px] font-mono uppercase text-zinc-400">Activity</div>
+                          <div className="text-xs font-mono font-semibold text-zinc-100 mt-1">
                             {walletIntel.txCountLabel ?? `${walletIntel.transactions.length} txs`}
                           </div>
                         </div>
                       </div>
 
                       {walletIntel.rbfWarning && (
-                        <div className="rounded-xl border border-amber-400/50 bg-amber-50/90 px-3.5 py-2.5 flex items-center gap-2 text-xs font-mono text-amber-900">
+                        <div className="rounded-xl border border-amber-500/35 bg-amber-950/35 px-3.5 py-2.5 flex items-center gap-2 text-xs font-mono text-amber-200">
                           <AlertTriangle className="w-4 h-4 shrink-0" />
                           <span>Unconfirmed Replace-By-Fee (RBF) activity detected on this BTC wallet.</span>
                         </div>
                       )}
 
-                      <div className="rounded-xl border border-zinc-200/80 bg-white/90 overflow-hidden">
-                        <div className="px-3.5 py-2.5 border-b border-zinc-200/75 flex items-center justify-between text-[11px] font-mono uppercase text-[#52525B]">
+                      <div className="rounded-xl border border-white/[0.09] bg-white/[0.05] overflow-hidden">
+                        <div className="px-3.5 py-2.5 border-b border-white/[0.08] flex items-center justify-between text-[11px] font-mono uppercase text-zinc-400">
                           <span>Recent Wallet Transactions</span>
                           <span>{walletIntel.transactions.length} shown</span>
                         </div>
 
                         {walletIntel.transactions.length === 0 ? (
-                          <div className="p-6 text-center text-xs font-mono text-[#52525B]">
+                          <div className="p-6 text-center text-xs font-mono text-zinc-400">
                             No recent transactions returned by public RPC; use Explorer link above.
                           </div>
                         ) : (
@@ -1320,35 +1320,35 @@ export function DossierView({ profile }: DossierViewProps) {
                             {walletIntel.transactions.map((tx, idx) => (
                               <div
                                 key={`${tx.hash}-${idx}`}
-                                className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono hover:bg-zinc-50/80"
+                                className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono hover:bg-white/[0.08]"
                               >
                                 <div className="space-y-0.5 min-w-0">
                                   <div className="flex items-center gap-2">
-                                    <span className="px-2 py-0.5 rounded bg-zinc-900 text-white text-[10px]">
+                                    <span className="px-2 py-0.5 rounded bg-white/12 text-zinc-100 border border-white/15 text-[10px]">
                                       {tx.type}
                                     </span>
                                     <span
                                       className={`px-2 py-0.5 rounded-full text-[10px] ${
                                         tx.status === 'Confirmed'
-                                          ? 'bg-emerald-500/15 text-emerald-700'
+                                          ? 'bg-emerald-500/15 text-emerald-300'
                                           : tx.status === 'Pending'
-                                            ? 'bg-amber-500/15 text-amber-800'
-                                            : 'bg-rose-500/15 text-rose-700'
+                                            ? 'bg-amber-500/15 text-amber-300'
+                                            : 'bg-rose-500/15 text-rose-300'
                                       }`}
                                     >
                                       {tx.status}
                                     </span>
                                   </div>
-                                  <div className="text-[#52525B] truncate">{tx.amountLabel}</div>
+                                  <div className="text-zinc-400 truncate">{tx.amountLabel}</div>
                                 </div>
 
-                                <div className="flex items-center gap-3 shrink-0 text-[#52525B]">
+                                <div className="flex items-center gap-3 shrink-0 text-zinc-400">
                                   {tx.timestamp && <span>{formatTimeAgo(tx.timestamp)}</span>}
                                   <a
                                     href={tx.explorerUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 text-[#09090B] hover:underline"
+                                    className="inline-flex items-center gap-1 text-zinc-100 hover:underline"
                                   >
                                     <span>{shortenAddr(tx.hash)}</span>
                                     <ExternalLink className="w-3 h-3" />

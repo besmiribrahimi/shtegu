@@ -9,13 +9,13 @@ interface PageParticle {
   vy: number;
   r: number;
   alpha: number;
-  tone: 'dark' | 'crimson' | 'amber';
+  tone: 'light' | 'crimson' | 'emerald';
   phase: number;
 }
 
 /**
- * Full-viewport fixed particle & proximity constellation field rendered behind
- * frosted-glass UI cards across every route.
+ * Full-viewport subtle constellation particle network rendered over the obsidian canvas.
+ * Automatically pauses when the browser tab is hidden or prefers-reduced-motion is enabled.
  */
 export function AmbientBackgroundParticles() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -38,18 +38,18 @@ export function AmbientBackgroundParticles() {
     const pointer = { x: -9999, y: -9999, active: false };
 
     const seedParticles = (w: number, h: number) => {
-      const targetCount = Math.min(76, Math.max(32, Math.floor((w * h) / 22_000)));
+      const targetCount = Math.min(70, Math.max(28, Math.floor((w * h) / 24_000)));
       const next: PageParticle[] = [];
       for (let i = 0; i < targetCount; i++) {
         const tone: PageParticle['tone'] =
-          i % 9 === 0 ? 'crimson' : i % 13 === 0 ? 'amber' : 'dark';
+          i % 9 === 0 ? 'crimson' : i % 13 === 0 ? 'emerald' : 'light';
         next.push({
           x: Math.random() * w,
           y: Math.random() * h,
-          vx: (Math.random() - 0.5) * 0.65,
-          vy: (Math.random() - 0.5) * 0.65,
-          r: 1.4 + Math.random() * 2.1,
-          alpha: 0.2 + Math.random() * 0.38,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: (Math.random() - 0.5) * 0.45,
+          r: 1.2 + Math.random() * 1.8,
+          alpha: 0.16 + Math.random() * 0.34,
           tone,
           phase: Math.random() * Math.PI * 2,
         });
@@ -86,81 +86,101 @@ export function AmbientBackgroundParticles() {
 
     let frame = 0;
     const tick = () => {
-      if (!document.hidden) {
-        frame += 0.025;
-        ctx.clearRect(0, 0, width, height);
+      if (document.hidden) {
+        animId = 0;
+        return;
+      }
 
-        for (let i = 0; i < particles.length; i++) {
-          const p = particles[i]!;
-          p.x += p.vx;
-          p.y += p.vy;
+      frame += 0.02;
+      ctx.clearRect(0, 0, width, height);
 
-          if (p.x < -12) p.x = width + 12;
-          if (p.x > width + 12) p.x = -12;
-          if (p.y < -12) p.y = height + 12;
-          if (p.y > height + 12) p.y = -12;
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i]!;
+        p.x += p.vx;
+        p.y += p.vy;
 
-          // Subtle drift links between neighboring particles
-          for (let j = i + 1; j < particles.length; j++) {
-            const q = particles[j]!;
-            const dx = p.x - q.x;
-            const dy = p.y - q.y;
-            const distSq = dx * dx + dy * dy;
-            if (distSq < 140 * 140) {
-              const opacity = (1 - Math.sqrt(distSq) / 140) * 0.14;
-              ctx.strokeStyle = `rgba(24, 24, 27, ${opacity.toFixed(3)})`;
-              ctx.lineWidth = 0.85;
-              ctx.beginPath();
-              ctx.moveTo(p.x, p.y);
-              ctx.lineTo(q.x, q.y);
-              ctx.stroke();
-            }
+        if (p.x < -12) p.x = width + 12;
+        if (p.x > width + 12) p.x = -12;
+        if (p.y < -12) p.y = height + 12;
+        if (p.y > height + 12) p.y = -12;
+
+        // Delicate luminous constellation links
+        for (let j = i + 1; j < particles.length; j++) {
+          const q = particles[j]!;
+          const dx = p.x - q.x;
+          const dy = p.y - q.y;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < 145 * 145) {
+            const opacity = (1 - Math.sqrt(distSq) / 145) * 0.11;
+            ctx.strokeStyle = `rgba(255, 255, 255, ${opacity.toFixed(3)})`;
+            ctx.lineWidth = 0.75;
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(q.x, q.y);
+            ctx.stroke();
           }
-
-          // Interactive cursor proximity links
-          if (pointer.active) {
-            const dx = pointer.x - p.x;
-            const dy = pointer.y - p.y;
-            const distSq = dx * dx + dy * dy;
-            if (distSq < 165 * 165) {
-              const dist = Math.sqrt(distSq);
-              const opacity = (1 - dist / 165) * 0.24;
-              ctx.strokeStyle =
-                p.tone === 'crimson'
-                  ? `rgba(239, 68, 68, ${opacity.toFixed(3)})`
-                  : `rgba(9, 9, 11, ${opacity.toFixed(3)})`;
-              ctx.lineWidth = 1;
-              ctx.beginPath();
-              ctx.moveTo(p.x, p.y);
-              ctx.lineTo(pointer.x, pointer.y);
-              ctx.stroke();
-            }
-          }
-
-          const twinkle = 0.85 + Math.sin(frame + p.phase) * 0.15;
-          const fillAlpha = Math.min(0.7, p.alpha * twinkle);
-
-          if (p.tone === 'crimson') {
-            ctx.fillStyle = `rgba(239, 68, 68, ${fillAlpha.toFixed(3)})`;
-          } else if (p.tone === 'amber') {
-            ctx.fillStyle = `rgba(217, 119, 6, ${fillAlpha.toFixed(3)})`;
-          } else {
-            ctx.fillStyle = `rgba(24, 24, 27, ${fillAlpha.toFixed(3)})`;
-          }
-
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fill();
         }
+
+        // Subtle interactive cursor bridges
+        if (pointer.active) {
+          const dx = pointer.x - p.x;
+          const dy = pointer.y - p.y;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < 165 * 165) {
+            const dist = Math.sqrt(distSq);
+            const opacity = (1 - dist / 165) * 0.22;
+            ctx.strokeStyle =
+              p.tone === 'crimson'
+                ? `rgba(244, 63, 94, ${opacity.toFixed(3)})`
+                : p.tone === 'emerald'
+                  ? `rgba(16, 185, 129, ${opacity.toFixed(3)})`
+                  : `rgba(255, 255, 255, ${opacity.toFixed(3)})`;
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(pointer.x, pointer.y);
+            ctx.stroke();
+          }
+        }
+
+        const twinkle = 0.8 + Math.sin(frame + p.phase) * 0.2;
+        const fillAlpha = Math.min(0.65, p.alpha * twinkle);
+
+        if (p.tone === 'crimson') {
+          ctx.fillStyle = `rgba(244, 63, 94, ${fillAlpha.toFixed(3)})`;
+        } else if (p.tone === 'emerald') {
+          ctx.fillStyle = `rgba(16, 185, 129, ${fillAlpha.toFixed(3)})`;
+        } else {
+          ctx.fillStyle = `rgba(228, 228, 231, ${fillAlpha.toFixed(3)})`;
+        }
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       animId = window.requestAnimationFrame(tick);
     };
 
-    animId = window.requestAnimationFrame(tick);
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (animId) {
+          window.cancelAnimationFrame(animId);
+          animId = 0;
+        }
+      } else if (!animId) {
+        animId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    if (!document.hidden) {
+      animId = window.requestAnimationFrame(tick);
+    }
 
     return () => {
-      window.cancelAnimationFrame(animId);
+      if (animId) window.cancelAnimationFrame(animId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('resize', resize);
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseleave', onMouseLeave);

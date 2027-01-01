@@ -22,7 +22,7 @@ export default async function AdminPage() {
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-10 space-y-6">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-mono text-[#52525B] hover:text-[#09090B] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-mono text-zinc-400 hover:text-white transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Search</span>

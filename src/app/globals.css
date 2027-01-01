@@ -6,38 +6,61 @@
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 html,
 body {
-  background-color: #f5f7fa;
-  color: #09090b;
+  background-color: #09090b;
+  color: #f4f4f5;
   min-height: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 .ambient-bg {
-  background-color: #f5f7fa;
+  background-color: #09090b;
   background-image:
-    radial-gradient(at 18% 8%, rgba(255, 255, 255, 0.95) 0px, transparent 52%),
-    radial-gradient(at 82% 12%, rgba(226, 232, 240, 0.72) 0px, transparent 50%),
-    radial-gradient(at 50% 60%, rgba(255, 255, 255, 0.85) 0px, transparent 60%),
-    radial-gradient(at 88% 85%, rgba(219, 228, 240, 0.5) 0px, transparent 50%);
+    radial-gradient(60% 42% at 50% 18%, rgba(244, 63, 94, 0.075) 0%, transparent 72%),
+    radial-gradient(48% 36% at 80% 12%, rgba(56, 189, 248, 0.05) 0%, transparent 70%),
+    radial-gradient(45% 40% at 18% 82%, rgba(16, 185, 129, 0.045) 0%, transparent 70%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 52px 52px, 52px 52px;
 }
 
 .glass-card {
-  background-color: rgba(255, 255, 255, 0.72);
+  background-color: rgba(17, 17, 20, 0.78);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.glass-search {
+  background-color: rgba(18, 18, 22, 0.88);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(255, 255, 255, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.11);
+}
+
+.glass-search:focus-within {
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 22px 64px rgba(0, 0, 0, 0.72),
+    0 0 0 3px rgba(255, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 ::selection {
-  background-color: rgba(9, 9, 11, 0.12);
-  color: #09090b;
+  background-color: rgba(244, 63, 94, 0.28);
+  color: #ffffff;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -76,16 +99,16 @@ body {
 @keyframes circleHubPulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(9, 9, 11, 0.24), 0 12px 32px rgba(9, 9, 11, 0.14);
+    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.34), 0 12px 32px rgba(0, 0, 0, 0.6);
   }
   50% {
-    box-shadow: 0 0 0 16px rgba(9, 9, 11, 0), 0 16px 38px rgba(9, 9, 11, 0.2);
+    box-shadow: 0 0 0 16px rgba(244, 63, 94, 0), 0 16px 40px rgba(0, 0, 0, 0.75);
   }
 }
 
 @keyframes circleSonarExpand {
   0% {
-    opacity: 0.48;
+    opacity: 0.45;
     transform: translate(-50%, -50%) scale(0.18);
   }
   100% {

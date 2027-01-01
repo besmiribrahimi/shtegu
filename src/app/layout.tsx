@@ -47,8 +47,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
-      <body className="min-h-screen ambient-bg text-[#09090B] font-sans antialiased">
+    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} dark`}>
+      <body className="min-h-screen ambient-bg text-zinc-100 font-sans antialiased">
         <AmbientBackgroundParticles />
         <div className="relative z-10">{children}</div>
       </body>

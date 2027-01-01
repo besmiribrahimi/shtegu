@@ -133,11 +133,11 @@ function CopyChip({ value, label }: { value: string; label?: string }) {
       type="button"
       onClick={onCopy}
       title={`Copy ${value}`}
-      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-zinc-200 bg-white text-[11px] font-mono text-[#09090B] hover:border-zinc-400 transition-colors max-w-full"
+      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-white/10 bg-zinc-950/90 text-[11px] font-mono text-zinc-100 hover:border-white/25 transition-colors max-w-full"
     >
       <span className="truncate max-w-[260px] sm:max-w-[360px]">{label ?? value}</span>
       {copied ? (
-        <Check className="w-3 h-3 text-emerald-600 shrink-0" />
+        <Check className="w-3 h-3 text-emerald-400 shrink-0" />
       ) : (
         <Copy className="w-3 h-3 text-zinc-400 shrink-0" />
       )}
@@ -152,7 +152,7 @@ function ReportEvidenceDetails({ report }: { report: AdminReport }) {
 
   return (
     <div className="space-y-2.5">
-      <p className="text-sm text-zinc-800 leading-relaxed whitespace-pre-wrap">
+      <p className="text-sm text-zinc-200 leading-relaxed whitespace-pre-wrap">
         {report.description}
       </p>
 
@@ -163,7 +163,7 @@ function ReportEvidenceDetails({ report }: { report: AdminReport }) {
               href={`https://x.com/${encodeURIComponent(report.reportedBy.replace(/^@+/, ''))}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-zinc-200 bg-white text-[11px] text-[#09090B] hover:border-zinc-400 transition-colors"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-white/10 bg-zinc-950/90 text-[11px] text-zinc-100 hover:border-white/25 transition-colors"
             >
               <span>Credited to @{report.reportedBy.replace(/^@+/, '')}</span>
               <ExternalLink className="w-3 h-3" />
@@ -171,7 +171,7 @@ function ReportEvidenceDetails({ report }: { report: AdminReport }) {
           )}
           {report.txidOrCa && (
             <div className="inline-flex items-center gap-1.5">
-              <span className="text-[11px] uppercase text-[#52525B]">TX / CA:</span>
+              <span className="text-[11px] uppercase text-zinc-400">TX / CA:</span>
               <CopyChip value={report.txidOrCa} />
             </div>
           )}
@@ -180,7 +180,7 @@ function ReportEvidenceDetails({ report }: { report: AdminReport }) {
               href={safeArchive.toString()}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-zinc-200 bg-white text-[11px] text-[#09090B] hover:border-zinc-400 transition-colors"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-white/10 bg-zinc-950/90 text-[11px] text-zinc-100 hover:border-white/25 transition-colors"
             >
               <span>Ref ({safeArchive.hostname.replace(/^www\./, '')})</span>
               <ExternalLink className="w-3 h-3" />
@@ -190,8 +190,8 @@ function ReportEvidenceDetails({ report }: { report: AdminReport }) {
       )}
 
       {hasWallets && (
-        <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/80 p-2.5 space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase text-[#52525B]">
+        <div className="rounded-xl border border-white/[0.09] bg-white/[0.03] p-2.5 space-y-1.5">
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase text-zinc-400">
             <Wallet className="w-3 h-3" />
             <span>Submitted Wallets ({report.submittedWallets.length})</span>
           </div>
@@ -201,13 +201,13 @@ function ReportEvidenceDetails({ report }: { report: AdminReport }) {
                 key={`${w.chain}-${w.address}-${idx}`}
                 className="flex flex-wrap items-center gap-2 text-xs font-mono"
               >
-                <span className="px-1.5 py-0.5 rounded bg-zinc-900 text-white text-[10px]">
+                <span className="px-1.5 py-0.5 rounded bg-white/12 text-zinc-100 border border-white/15 text-[10px]">
                   {w.chain}
                 </span>
                 <CopyChip value={w.address} />
-                {w.label && <span className="text-[#52525B] text-[11px]">{w.label}</span>}
+                {w.label && <span className="text-zinc-400 text-[11px]">{w.label}</span>}
                 {typeof w.estimatedStolenUsd === 'number' && w.estimatedStolenUsd > 0 && (
-                  <span className="text-red-700 text-[11px]">
+                  <span className="text-rose-300 text-[11px]">
                     ~${w.estimatedStolenUsd.toLocaleString()}
                   </span>
                 )}
@@ -218,8 +218,8 @@ function ReportEvidenceDetails({ report }: { report: AdminReport }) {
       )}
 
       {hasTokens && (
-        <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/80 p-2.5 space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase text-[#52525B]">
+        <div className="rounded-xl border border-white/[0.09] bg-white/[0.03] p-2.5 space-y-1.5">
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase text-zinc-400">
             <Coins className="w-3 h-3" />
             <span>Submitted Token CAs ({report.submittedTokens.length})</span>
           </div>
@@ -229,14 +229,14 @@ function ReportEvidenceDetails({ report }: { report: AdminReport }) {
                 key={`${t.chain}-${t.ca}-${idx}`}
                 className="flex flex-wrap items-center gap-2 text-xs font-mono"
               >
-                <span className="px-1.5 py-0.5 rounded bg-zinc-900 text-white text-[10px]">
+                <span className="px-1.5 py-0.5 rounded bg-white/12 text-zinc-100 border border-white/15 text-[10px]">
                   {t.chain}
                 </span>
-                <span className="font-medium text-[#09090B]">
+                <span className="font-medium text-zinc-100">
                   {t.name} ({t.ticker})
                 </span>
                 <CopyChip value={t.ca} />
-                <span className="text-[#52525B] text-[11px]">{t.rugType}</span>
+                <span className="text-zinc-400 text-[11px]">{t.rugType}</span>
               </div>
             ))}
           </div>
@@ -349,23 +349,23 @@ function ReportInboxCard({
 
   const statusTone =
     report.status === 'approved'
-      ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+      ? 'border-emerald-500/35 bg-emerald-950/35 text-emerald-300'
       : report.status === 'rejected'
-        ? 'border-red-200 bg-red-50 text-red-700'
-        : 'border-amber-300 bg-amber-50 text-amber-900';
+        ? 'border-rose-500/30 bg-rose-950/35 text-rose-300'
+        : 'border-amber-500/35 bg-amber-950/35 text-amber-200';
 
   return (
     <article className="glass-card rounded-2xl p-5 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-200/80 pb-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.09] pb-3">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-base font-semibold text-[#09090B]">
+            <span className="font-mono text-base font-semibold text-zinc-100">
               @{report.submittedHandle}
             </span>
             <span className={`px-2 py-0.5 rounded-full border text-[11px] font-mono uppercase ${statusTone}`}>
               report: {report.status}
             </span>
-            <span className="px-2 py-0.5 rounded-full border border-zinc-200 bg-white text-[11px] font-mono text-[#09090B]">
+            <span className="px-2 py-0.5 rounded-full border border-white/10 bg-zinc-950/90 text-[11px] font-mono text-zinc-100">
               {report.scamType}
             </span>
             <TrustBadge state={report.dossier.trustState} />
@@ -374,7 +374,7 @@ function ReportInboxCard({
                 href={`https://x.com/${encodeURIComponent(report.reportedBy.replace(/^@+/, ''))}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-zinc-200 bg-white text-[11px] font-mono text-[#09090B] hover:border-zinc-400"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-white/10 bg-zinc-950/90 text-[11px] font-mono text-zinc-100 hover:border-white/25"
               >
                 <span>Credited to @{report.reportedBy.replace(/^@+/, '')}</span>
                 <ExternalLink className="w-2.5 h-2.5" />
@@ -382,7 +382,7 @@ function ReportInboxCard({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#52525B]">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-zinc-400">
             <span className="inline-flex items-center gap-1">
               <Clock className="w-3 h-3" />
               {formatUtc(report.createdAt)}
@@ -405,7 +405,7 @@ function ReportInboxCard({
             <Link
               href={`/scammer/${report.dossier.id}`}
               target="_blank"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-white text-[11px] font-mono text-[#09090B] hover:border-zinc-400"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/10 bg-zinc-950/90 text-[11px] font-mono text-zinc-100 hover:border-white/25"
             >
               <span>Public Dossier</span>
               <ExternalLink className="w-3 h-3" />
@@ -416,7 +416,7 @@ function ReportInboxCard({
             onClick={() =>
               onOpenDossierEditor(report.dossier.currentHandle, report.dossier.status)
             }
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-white text-[11px] font-mono text-[#52525B] hover:text-[#09090B] hover:border-zinc-400"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/10 bg-zinc-950/90 text-[11px] font-mono text-zinc-400 hover:text-white hover:border-white/25"
           >
             <Layers className="w-3 h-3" />
             <span>Full Editor</span>
@@ -425,7 +425,7 @@ function ReportInboxCard({
       </div>
 
       {err && (
-        <div className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs font-mono text-red-700">
+        <div className="rounded-xl border border-rose-500/35 bg-rose-950/35 px-3 py-2 text-xs font-mono text-rose-300">
           {err}
         </div>
       )}
@@ -433,11 +433,11 @@ function ReportInboxCard({
       <ReportEvidenceDetails report={report} />
 
       {/* Quick Review Controls */}
-      <div className="rounded-xl border border-zinc-200/90 bg-white/80 p-3.5 space-y-3">
+      <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3.5 space-y-3">
         {report.status !== 'approved' && (
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
             <div className="sm:col-span-4 space-y-1">
-              <label className="block text-[10px] font-mono uppercase text-[#52525B]">
+              <label className="block text-[10px] font-mono uppercase text-zinc-400">
                 Verdict Trust State
               </label>
               <div className="flex gap-1">
@@ -449,11 +449,11 @@ function ReportInboxCard({
                     className={`flex-1 py-1 rounded-lg border text-[11px] font-mono uppercase transition-all ${
                       trustState === st
                         ? st === 'black'
-                          ? 'bg-[#09090B] text-white border-black'
+                          ? 'bg-zinc-100 text-[#09090B] border-zinc-100'
                           : st === 'yellow'
                             ? 'bg-amber-500 text-white border-amber-500'
                             : 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-white border-zinc-200 text-[#52525B]'
+                        : 'bg-zinc-950/90 border-white/10 text-zinc-400'
                     }`}
                   >
                     {st}
@@ -463,7 +463,7 @@ function ReportInboxCard({
             </div>
 
             <div className="sm:col-span-3 space-y-1">
-              <label className="block text-[10px] font-mono uppercase text-[#52525B]">
+              <label className="block text-[10px] font-mono uppercase text-zinc-400">
                 Permanent X User ID
               </label>
               <input
@@ -471,12 +471,12 @@ function ReportInboxCard({
                 value={xUserId}
                 onChange={(e) => setXUserId(e.target.value)}
                 placeholder="Numeric ID (auto-merges)"
-                className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-[#09090B]"
+                className="w-full rounded-lg border border-white/10 bg-zinc-950/90 px-2.5 py-1.5 text-xs font-mono text-zinc-100"
               />
             </div>
 
             <div className="sm:col-span-3 space-y-1">
-              <label className="block text-[10px] font-mono uppercase text-[#52525B]">
+              <label className="block text-[10px] font-mono uppercase text-zinc-400">
                 Credit X Handle
               </label>
               <input
@@ -484,16 +484,16 @@ function ReportInboxCard({
                 value={reportedBy}
                 onChange={(e) => setReportedBy(e.target.value)}
                 placeholder="@CryptoScamLens"
-                className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-[#09090B]"
+                className="w-full rounded-lg border border-white/10 bg-zinc-950/90 px-2.5 py-1.5 text-xs font-mono text-zinc-100"
               />
             </div>
 
-            <label className="sm:col-span-2 flex items-center gap-2 text-xs text-[#52525B] cursor-pointer pb-1">
+            <label className="sm:col-span-2 flex items-center gap-2 text-xs text-zinc-400 cursor-pointer pb-1">
               <input
                 type="checkbox"
                 checked={mergeEvidence}
                 onChange={(e) => setMergeEvidence(e.target.checked)}
-                className="rounded border-zinc-300"
+                className="rounded border-white/15"
               />
               <span>Merge CAs</span>
             </label>
@@ -508,7 +508,7 @@ function ReportInboxCard({
                   type="button"
                   disabled={busy}
                   onClick={() => submitReview('approve', { verifyDossier: true })}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#09090B] text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50 inline-flex items-center gap-1.5"
+                  className="px-3.5 py-1.5 rounded-xl bg-zinc-100 text-[#09090B] text-xs font-medium hover:bg-white disabled:opacity-50 inline-flex items-center gap-1.5"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>Approve &amp; Publish ({trustState})</span>
@@ -517,7 +517,7 @@ function ReportInboxCard({
                   type="button"
                   disabled={busy}
                   onClick={() => submitReview('approve', { verifyDossier: false })}
-                  className="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-mono hover:bg-emerald-100 disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-xl border border-emerald-500/35 bg-emerald-950/35 text-emerald-300 text-xs font-mono hover:bg-emerald-950/60 disabled:opacity-50"
                 >
                   Approve Report Only
                 </button>
@@ -529,7 +529,7 @@ function ReportInboxCard({
                 type="button"
                 disabled={busy}
                 onClick={() => submitReview('reject', { rejectPendingDossier: true })}
-                className="px-3 py-1.5 rounded-xl border border-red-300 bg-red-50 text-red-700 text-xs font-mono hover:bg-red-100 disabled:opacity-50"
+                className="px-3 py-1.5 rounded-xl border border-rose-500/35 bg-rose-950/35 text-rose-300 text-xs font-mono hover:bg-rose-950/60 disabled:opacity-50"
               >
                 Reject Report
               </button>
@@ -540,7 +540,7 @@ function ReportInboxCard({
                 type="button"
                 disabled={busy}
                 onClick={() => submitReview('reopen')}
-                className="px-3 py-1.5 rounded-xl border border-zinc-200 bg-white text-xs font-mono text-[#09090B] hover:border-zinc-400 disabled:opacity-50 inline-flex items-center gap-1"
+                className="px-3 py-1.5 rounded-xl border border-white/10 bg-zinc-950/90 text-xs font-mono text-zinc-100 hover:border-white/25 disabled:opacity-50 inline-flex items-center gap-1"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Move to Pending</span>
@@ -552,7 +552,7 @@ function ReportInboxCard({
             type="button"
             disabled={busy}
             onClick={handleDelete}
-            className="px-2.5 py-1.5 rounded-xl text-xs font-mono text-[#52525B] hover:text-red-600 inline-flex items-center gap-1"
+            className="px-2.5 py-1.5 rounded-xl text-xs font-mono text-zinc-400 hover:text-rose-400 inline-flex items-center gap-1"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Delete</span>
@@ -744,13 +744,13 @@ function QueueItemEditor({
 
   return (
     <div className="glass-card rounded-2xl p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="font-mono text-base font-semibold text-[#09090B]">
+          <span className="font-mono text-base font-semibold text-zinc-100">
             @{item.currentHandle}
           </span>
           <TrustBadge state={trustState} />
-          <span className="px-2 py-0.5 rounded-full border border-zinc-200 bg-white text-[11px] font-mono uppercase text-[#52525B]">
+          <span className="px-2 py-0.5 rounded-full border border-white/10 bg-zinc-950/90 text-[11px] font-mono uppercase text-zinc-400">
             {item.status}
           </span>
         </div>
@@ -759,18 +759,18 @@ function QueueItemEditor({
             <Link
               href={`/scammer/${item.id}`}
               target="_blank"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-white text-[11px] font-mono text-[#09090B] hover:border-zinc-400"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-white/10 bg-zinc-950/90 text-[11px] font-mono text-zinc-100 hover:border-white/25"
             >
               <span>View Public</span>
               <ExternalLink className="w-3 h-3" />
             </Link>
           )}
-          <span className="text-xs font-mono text-[#52525B]">UUID: {item.id.slice(0, 8)}...</span>
+          <span className="text-xs font-mono text-zinc-400">UUID: {item.id.slice(0, 8)}...</span>
         </div>
       </div>
 
       {err && (
-        <div className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs font-mono text-red-700">
+        <div className="rounded-xl border border-rose-500/35 bg-rose-950/35 px-3 py-2 text-xs font-mono text-rose-300">
           {err}
         </div>
       )}
@@ -778,7 +778,7 @@ function QueueItemEditor({
       {/* 3-State Switcher + Identity */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <div className="space-y-1">
-          <label className="block text-[11px] font-mono uppercase text-[#52525B]">
+          <label className="block text-[11px] font-mono uppercase text-zinc-400">
             Trust State
           </label>
           <div className="flex gap-1">
@@ -790,11 +790,11 @@ function QueueItemEditor({
                 className={`flex-1 py-1.5 rounded-lg border text-[11px] font-mono uppercase transition-all ${
                   trustState === st
                     ? st === 'black'
-                      ? 'bg-[#09090B] text-white border-black'
+                      ? 'bg-zinc-100 text-[#09090B] border-zinc-100'
                       : st === 'yellow'
                         ? 'bg-amber-500 text-white border-amber-500'
                         : 'bg-emerald-600 text-white border-emerald-600'
-                    : 'bg-white border-zinc-200 text-[#52525B]'
+                    : 'bg-zinc-950/90 border-white/10 text-zinc-400'
                 }`}
               >
                 {st}
@@ -804,7 +804,7 @@ function QueueItemEditor({
         </div>
 
         <div className="space-y-1">
-          <label className="block text-[11px] font-mono uppercase text-[#52525B]">
+          <label className="block text-[11px] font-mono uppercase text-zinc-400">
             Permanent X User ID
           </label>
           <input
@@ -812,31 +812,31 @@ function QueueItemEditor({
             value={xUserId}
             onChange={(e) => setXUserId(e.target.value)}
             placeholder="Numeric ID (auto-merges)"
-            className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-[#09090B]"
+            className="w-full rounded-lg border border-white/10 bg-zinc-950/90 px-2.5 py-1.5 text-xs font-mono text-zinc-100"
           />
         </div>
 
         <div className="space-y-1">
-          <label className="block text-[11px] font-mono uppercase text-[#52525B]">
+          <label className="block text-[11px] font-mono uppercase text-zinc-400">
             Current Handle
           </label>
           <input
             type="text"
             value={currentHandle}
             onChange={(e) => setCurrentHandle(e.target.value)}
-            className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-[#09090B]"
+            className="w-full rounded-lg border border-white/10 bg-zinc-950/90 px-2.5 py-1.5 text-xs font-mono text-zinc-100"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
-            <label className="block text-[11px] font-mono uppercase text-[#52525B]">
+            <label className="block text-[11px] font-mono uppercase text-zinc-400">
               Severity
             </label>
             <select
               value={severity}
               onChange={(e) => setSeverity(e.target.value as Severity)}
-              className="w-full rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs font-mono"
+              className="w-full rounded-lg border border-white/10 bg-zinc-950/90 px-2 py-1.5 text-xs font-mono"
             >
               {SEVERITIES.map((s) => (
                 <option key={s} value={s}>
@@ -846,7 +846,7 @@ function QueueItemEditor({
             </select>
           </div>
           <div className="space-y-1">
-            <label className="block text-[11px] font-mono uppercase text-[#52525B]">
+            <label className="block text-[11px] font-mono uppercase text-zinc-400">
               Stolen ($)
             </label>
             <input
@@ -854,7 +854,7 @@ function QueueItemEditor({
               min={0}
               value={totalStolen}
               onChange={(e) => setTotalStolen(e.target.value)}
-              className="w-full rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs font-mono"
+              className="w-full rounded-lg border border-white/10 bg-zinc-950/90 px-2 py-1.5 text-xs font-mono"
             />
           </div>
         </div>
@@ -862,18 +862,18 @@ function QueueItemEditor({
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
         <div className="md:col-span-6 space-y-1">
-          <label className="block text-[11px] font-mono uppercase text-[#52525B]">
+          <label className="block text-[11px] font-mono uppercase text-zinc-400">
             Handle History (comma-separated)
           </label>
           <input
             type="text"
             value={historyText}
             onChange={(e) => setHistoryText(e.target.value)}
-            className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono"
+            className="w-full rounded-lg border border-white/10 bg-zinc-950/90 px-2.5 py-1.5 text-xs font-mono"
           />
         </div>
         <div className="md:col-span-4 space-y-1">
-          <label className="block text-[11px] font-mono uppercase text-[#52525B]">
+          <label className="block text-[11px] font-mono uppercase text-zinc-400">
             Account Location (X / App Store)
           </label>
           <input
@@ -881,11 +881,11 @@ function QueueItemEditor({
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder="e.g. Pakistan (X metadata & App Store)"
-            className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-[#09090B]"
+            className="w-full rounded-lg border border-white/10 bg-zinc-950/90 px-2.5 py-1.5 text-xs font-mono text-zinc-100"
           />
         </div>
         <div className="md:col-span-2 space-y-1">
-          <label className="block text-[11px] font-mono uppercase text-[#52525B]">
+          <label className="block text-[11px] font-mono uppercase text-zinc-400">
             Handle Changes
           </label>
           <input
@@ -894,7 +894,7 @@ function QueueItemEditor({
             value={usernameChangesCount}
             onChange={(e) => setUsernameChangesCount(e.target.value)}
             placeholder="e.g. 31"
-            className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono text-[#09090B]"
+            className="w-full rounded-lg border border-white/10 bg-zinc-950/90 px-2.5 py-1.5 text-xs font-mono text-zinc-100"
           />
         </div>
       </div>
@@ -910,8 +910,8 @@ function QueueItemEditor({
               onClick={() => toggleTag(tag)}
               className={`px-2.5 py-1 rounded-full border text-xs font-mono transition-colors ${
                 active
-                  ? 'border-zinc-900 bg-zinc-900 text-white'
-                  : 'border-zinc-200 bg-white text-[#52525B]'
+                  ? 'border-zinc-100 bg-zinc-100 text-[#09090B] font-medium'
+                  : 'border-white/10 bg-zinc-950/90 text-zinc-400'
               }`}
             >
               {tag}
@@ -921,9 +921,9 @@ function QueueItemEditor({
       </div>
 
       {/* Wallets Editor */}
-      <div className="space-y-2 border-t border-zinc-200 pt-3">
+      <div className="space-y-2 border-t border-white/10 pt-3">
         <div className="flex items-center justify-between">
-          <label className="text-[11px] font-mono uppercase text-[#52525B]">
+          <label className="text-[11px] font-mono uppercase text-zinc-400">
             Linked Wallets ({wallets.length})
           </label>
           <button
@@ -931,7 +931,7 @@ function QueueItemEditor({
             onClick={() =>
               setWallets((prev) => [...prev, { chain: 'SOL', address: '', label: 'Dev Deployer' }])
             }
-            className="inline-flex items-center gap-1 text-xs font-mono text-[#09090B]"
+            className="inline-flex items-center gap-1 text-xs font-mono text-zinc-100"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add wallet</span>
@@ -949,7 +949,7 @@ function QueueItemEditor({
                   )
                 )
               }
-              className="sm:col-span-2 rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs font-mono"
+              className="sm:col-span-2 rounded-lg border border-white/10 bg-zinc-950/90 px-2 py-1.5 text-xs font-mono"
             >
               {WALLET_CHAINS.map((c) => (
                 <option key={c} value={c}>
@@ -966,7 +966,7 @@ function QueueItemEditor({
                 )
               }
               placeholder="Address"
-              className="sm:col-span-5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-mono"
+              className="sm:col-span-5 rounded-lg border border-white/10 bg-zinc-950/90 px-2.5 py-1.5 text-xs font-mono"
             />
             <select
               value={w.label ?? 'Dev Deployer'}
@@ -975,7 +975,7 @@ function QueueItemEditor({
                   prev.map((row, i) => (i === idx ? { ...row, label: e.target.value } : row))
                 )
               }
-              className="sm:col-span-3 rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs font-mono"
+              className="sm:col-span-3 rounded-lg border border-white/10 bg-zinc-950/90 px-2 py-1.5 text-xs font-mono"
             >
               {WALLET_ROLES.map((r) => (
                 <option key={r} value={r}>
@@ -1000,12 +1000,12 @@ function QueueItemEditor({
                 )
               }
               placeholder="$"
-              className="sm:col-span-1 rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs font-mono"
+              className="sm:col-span-1 rounded-lg border border-white/10 bg-zinc-950/90 px-2 py-1.5 text-xs font-mono"
             />
             <button
               type="button"
               onClick={() => setWallets((prev) => prev.filter((_, i) => i !== idx))}
-              className="sm:col-span-1 inline-flex justify-center text-zinc-400 hover:text-red-600"
+              className="sm:col-span-1 inline-flex justify-center text-zinc-400 hover:text-rose-400"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1014,9 +1014,9 @@ function QueueItemEditor({
       </div>
 
       {/* Rugged Tokens Editor */}
-      <div className="space-y-2 border-t border-zinc-200 pt-3">
+      <div className="space-y-2 border-t border-white/10 pt-3">
         <div className="flex items-center justify-between">
-          <label className="text-[11px] font-mono uppercase text-[#52525B]">
+          <label className="text-[11px] font-mono uppercase text-zinc-400">
             Rugged Token CAs ({tokens.length})
           </label>
           <button
@@ -1027,7 +1027,7 @@ function QueueItemEditor({
                 { name: '', ticker: '$', ca: '', chain: 'SOL', rugType: 'Pump.fun Bundler' },
               ])
             }
-            className="inline-flex items-center gap-1 text-xs font-mono text-[#09090B]"
+            className="inline-flex items-center gap-1 text-xs font-mono text-zinc-100"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add token CA</span>
@@ -1035,7 +1035,7 @@ function QueueItemEditor({
         </div>
 
         {tokens.map((t, idx) => (
-          <div key={idx} className="rounded-xl border border-zinc-200 bg-white/80 p-3 space-y-2">
+          <div key={idx} className="rounded-xl border border-white/10 bg-white/[0.04] p-3 space-y-2">
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
               <input
                 type="text"
@@ -1046,7 +1046,7 @@ function QueueItemEditor({
                   )
                 }
                 placeholder="Name"
-                className="sm:col-span-3 rounded-lg border border-zinc-200 px-2 py-1 text-xs"
+                className="sm:col-span-3 rounded-lg border border-white/10 px-2 py-1 text-xs"
               />
               <input
                 type="text"
@@ -1057,7 +1057,7 @@ function QueueItemEditor({
                   )
                 }
                 placeholder="$TICKER"
-                className="sm:col-span-2 rounded-lg border border-zinc-200 px-2 py-1 text-xs font-mono"
+                className="sm:col-span-2 rounded-lg border border-white/10 px-2 py-1 text-xs font-mono"
               />
               <select
                 value={t.chain}
@@ -1068,7 +1068,7 @@ function QueueItemEditor({
                     )
                   )
                 }
-                className="sm:col-span-2 rounded-lg border border-zinc-200 px-2 py-1 text-xs font-mono"
+                className="sm:col-span-2 rounded-lg border border-white/10 px-2 py-1 text-xs font-mono"
               >
                 {TOKEN_CHAINS.map((c) => (
                   <option key={c} value={c}>
@@ -1083,7 +1083,7 @@ function QueueItemEditor({
                     prev.map((row, i) => (i === idx ? { ...row, rugType: e.target.value } : row))
                   )
                 }
-                className="sm:col-span-4 rounded-lg border border-zinc-200 px-2 py-1 text-xs font-mono"
+                className="sm:col-span-4 rounded-lg border border-white/10 px-2 py-1 text-xs font-mono"
               >
                 {RUG_TYPES.map((r) => (
                   <option key={r} value={r}>
@@ -1094,7 +1094,7 @@ function QueueItemEditor({
               <button
                 type="button"
                 onClick={() => setTokens((prev) => prev.filter((_, i) => i !== idx))}
-                className="sm:col-span-1 inline-flex justify-center items-center text-zinc-400 hover:text-red-600"
+                className="sm:col-span-1 inline-flex justify-center items-center text-zinc-400 hover:text-rose-400"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1109,7 +1109,7 @@ function QueueItemEditor({
                   )
                 }
                 placeholder="CA"
-                className="sm:col-span-5 rounded-lg border border-zinc-200 px-2 py-1 text-xs font-mono"
+                className="sm:col-span-5 rounded-lg border border-white/10 px-2 py-1 text-xs font-mono"
               />
               <input
                 type="number"
@@ -1128,7 +1128,7 @@ function QueueItemEditor({
                   )
                 }
                 placeholder="Stolen $"
-                className="sm:col-span-2 rounded-lg border border-zinc-200 px-2 py-1 text-xs font-mono"
+                className="sm:col-span-2 rounded-lg border border-white/10 px-2 py-1 text-xs font-mono"
               />
               <input
                 type="text"
@@ -1139,7 +1139,7 @@ function QueueItemEditor({
                   )
                 }
                 placeholder="Date"
-                className="sm:col-span-2 rounded-lg border border-zinc-200 px-2 py-1 text-xs font-mono"
+                className="sm:col-span-2 rounded-lg border border-white/10 px-2 py-1 text-xs font-mono"
               />
               <input
                 type="text"
@@ -1150,7 +1150,7 @@ function QueueItemEditor({
                   )
                 }
                 placeholder="TX Hash"
-                className="sm:col-span-3 rounded-lg border border-zinc-200 px-2 py-1 text-xs font-mono"
+                className="sm:col-span-3 rounded-lg border border-white/10 px-2 py-1 text-xs font-mono"
               />
             </div>
           </div>
@@ -1158,28 +1158,28 @@ function QueueItemEditor({
       </div>
 
       {/* Attached Reports with Per-Report Controls */}
-      <div className="space-y-2 border-t border-zinc-200 pt-3">
-        <p className="text-[11px] font-mono uppercase text-[#52525B]">
+      <div className="space-y-2 border-t border-white/10 pt-3">
+        <p className="text-[11px] font-mono uppercase text-zinc-400">
           Submitted Reports ({item.reports.length})
         </p>
         {item.reports.map((rep) => (
           <div
             key={rep.id}
-            className="rounded-xl border border-zinc-200 bg-white/85 p-3.5 space-y-2.5 text-xs"
+            className="rounded-xl border border-white/10 bg-white/[0.05] p-3.5 space-y-2.5 text-xs"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 font-mono">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold text-[#09090B]">
+                <span className="font-semibold text-zinc-100">
                   [{rep.scamType}] @{rep.submittedHandle}
                 </span>
-                <span className="text-[11px] text-[#52525B]">{formatUtc(rep.createdAt)}</span>
+                <span className="text-[11px] text-zinc-400">{formatUtc(rep.createdAt)}</span>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] uppercase border ${
                     rep.status === 'approved'
-                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                      ? 'border-emerald-500/35 bg-emerald-950/35 text-emerald-300'
                       : rep.status === 'rejected'
-                        ? 'border-red-200 bg-red-50 text-red-700'
-                        : 'border-amber-300 bg-amber-50 text-amber-900'
+                        ? 'border-rose-500/30 bg-rose-950/35 text-rose-300'
+                        : 'border-amber-500/35 bg-amber-950/35 text-amber-200'
                   }`}
                 >
                   {rep.status}
@@ -1192,7 +1192,7 @@ function QueueItemEditor({
                   <button
                     type="button"
                     onClick={() => importReporterEvidence(rep)}
-                    className="px-2 py-0.5 rounded-md bg-zinc-900 text-white text-[11px]"
+                    className="px-2 py-0.5 rounded-md bg-white/12 text-zinc-100 border border-white/15 text-[11px]"
                   >
                     Import Wallets/CAs
                   </button>
@@ -1202,7 +1202,7 @@ function QueueItemEditor({
                     type="button"
                     disabled={busy}
                     onClick={() => reviewSingleReport(rep, 'approve')}
-                    className="px-2 py-0.5 rounded-md border border-emerald-300 bg-emerald-50 text-emerald-800 text-[11px] hover:bg-emerald-100 disabled:opacity-50"
+                    className="px-2 py-0.5 rounded-md border border-emerald-500/35 bg-emerald-950/35 text-emerald-300 text-[11px] hover:bg-emerald-950/60 disabled:opacity-50"
                   >
                     Approve
                   </button>
@@ -1212,7 +1212,7 @@ function QueueItemEditor({
                     type="button"
                     disabled={busy}
                     onClick={() => reviewSingleReport(rep, 'reject')}
-                    className="px-2 py-0.5 rounded-md border border-red-200 bg-red-50 text-red-700 text-[11px] hover:bg-red-100 disabled:opacity-50"
+                    className="px-2 py-0.5 rounded-md border border-rose-500/30 bg-rose-950/35 text-rose-300 text-[11px] hover:bg-rose-950/60 disabled:opacity-50"
                   >
                     Reject
                   </button>
@@ -1221,7 +1221,7 @@ function QueueItemEditor({
                   type="button"
                   disabled={busy}
                   onClick={() => reviewSingleReport(rep, 'delete')}
-                  className="p-1 text-zinc-400 hover:text-red-600"
+                  className="p-1 text-zinc-400 hover:text-rose-400"
                   aria-label="Delete report"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -1235,13 +1235,13 @@ function QueueItemEditor({
       </div>
 
       {/* Dossier Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-200">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             disabled={busy}
             onClick={() => submitPatch('verified', 'approve_all')}
-            className="px-3.5 py-1.5 rounded-xl bg-[#09090B] text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50 inline-flex items-center gap-1.5"
+            className="px-3.5 py-1.5 rounded-xl bg-zinc-100 text-[#09090B] text-xs font-medium hover:bg-white disabled:opacity-50 inline-flex items-center gap-1.5"
           >
             <Check className="w-3.5 h-3.5" />
             <span>Verify &amp; Publish ({trustState})</span>
@@ -1250,7 +1250,7 @@ function QueueItemEditor({
             type="button"
             disabled={busy}
             onClick={() => submitPatch('rejected', 'reject_all')}
-            className="px-3 py-1.5 rounded-xl border border-red-300 bg-red-50 text-red-700 text-xs font-mono hover:bg-red-100 disabled:opacity-50"
+            className="px-3 py-1.5 rounded-xl border border-rose-500/35 bg-rose-950/35 text-rose-300 text-xs font-mono hover:bg-rose-950/60 disabled:opacity-50"
           >
             Reject Dossier
           </button>
@@ -1258,7 +1258,7 @@ function QueueItemEditor({
             type="button"
             disabled={busy}
             onClick={() => submitPatch()}
-            className="px-3 py-1.5 rounded-xl border border-zinc-200 bg-white text-xs font-mono text-[#09090B] hover:border-zinc-400 disabled:opacity-50"
+            className="px-3 py-1.5 rounded-xl border border-white/10 bg-zinc-950/90 text-xs font-mono text-zinc-100 hover:border-white/25 disabled:opacity-50"
           >
             Save Draft
           </button>
@@ -1268,7 +1268,7 @@ function QueueItemEditor({
           type="button"
           disabled={busy}
           onClick={handleDelete}
-          className="px-2.5 py-1.5 rounded-xl text-xs font-mono text-[#52525B] hover:text-red-600 inline-flex items-center gap-1"
+          className="px-2.5 py-1.5 rounded-xl text-xs font-mono text-zinc-400 hover:text-rose-400 inline-flex items-center gap-1"
         >
           <Trash2 className="w-3.5 h-3.5" />
           <span>Delete Dossier</span>
@@ -1438,13 +1438,13 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
     return (
       <div className="max-w-sm mx-auto mt-16">
         <form onSubmit={handleLogin} className="glass-card rounded-2xl p-6 space-y-4">
-          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#52525B]">
+          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-zinc-400">
             <KeyRound className="w-4 h-4" />
             <span>Restricted Access</span>
           </div>
 
           {loginError && (
-            <div className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs font-mono text-red-700">
+            <div className="rounded-xl border border-rose-500/35 bg-rose-950/35 px-3 py-2 text-xs font-mono text-rose-300">
               {loginError}
             </div>
           )}
@@ -1458,13 +1458,13 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
             value={loginSecret}
             onChange={(e) => setLoginSecret(e.target.value)}
             placeholder="••••••••••••"
-            className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs font-mono text-[#09090B]"
+            className="w-full rounded-xl border border-white/10 bg-zinc-950/90 px-3.5 py-2.5 text-xs font-mono text-zinc-100"
           />
 
           <button
             type="submit"
             disabled={loggingIn}
-            className="w-full py-2.5 rounded-xl bg-[#09090B] text-white text-xs font-medium hover:bg-zinc-800 disabled:opacity-50"
+            className="w-full py-2.5 rounded-xl bg-zinc-100 text-[#09090B] text-xs font-medium hover:bg-white disabled:opacity-50"
           >
             {loggingIn ? 'Checking...' : 'Continue'}
           </button>
@@ -1476,10 +1476,10 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
         <div className="flex items-center gap-2.5">
-          <ShieldAlert className="w-4 h-4 text-[#09090B]" />
-          <h1 className="text-base font-mono font-semibold text-[#09090B]">
+          <ShieldAlert className="w-4 h-4 text-zinc-100" />
+          <h1 className="text-base font-mono font-semibold text-zinc-100">
             Review Console
           </h1>
         </div>
@@ -1489,7 +1489,7 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
             type="button"
             onClick={() => void fetchData()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-zinc-200 bg-white text-xs font-mono text-[#09090B] hover:border-zinc-400 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/10 bg-zinc-950/90 text-xs font-mono text-zinc-100 hover:border-white/25 disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -1497,7 +1497,7 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-zinc-200 bg-white text-xs font-mono text-[#09090B] hover:border-zinc-400"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/10 bg-zinc-950/90 text-xs font-mono text-zinc-100 hover:border-white/25"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign out</span>
@@ -1513,10 +1513,10 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
             setSection('reports');
             setReportFilter('pending');
           }}
-          className="glass-card rounded-2xl p-3.5 text-left hover:border-zinc-400 transition-colors"
+          className="glass-card rounded-2xl p-3.5 text-left hover:border-white/25 transition-colors"
         >
-          <p className="text-[11px] font-mono uppercase text-[#52525B]">Pending Reports</p>
-          <p className="text-2xl font-mono font-semibold text-amber-600 mt-1">
+          <p className="text-[11px] font-mono uppercase text-zinc-400">Pending Reports</p>
+          <p className="text-2xl font-mono font-semibold text-amber-400 mt-1">
             {reportCounts.pending}
           </p>
         </button>
@@ -1526,10 +1526,10 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
             setSection('reports');
             setReportFilter('approved');
           }}
-          className="glass-card rounded-2xl p-3.5 text-left hover:border-zinc-400 transition-colors"
+          className="glass-card rounded-2xl p-3.5 text-left hover:border-white/25 transition-colors"
         >
-          <p className="text-[11px] font-mono uppercase text-[#52525B]">Approved Reports</p>
-          <p className="text-2xl font-mono font-semibold text-emerald-700 mt-1">
+          <p className="text-[11px] font-mono uppercase text-zinc-400">Approved Reports</p>
+          <p className="text-2xl font-mono font-semibold text-emerald-300 mt-1">
             {reportCounts.approved}
           </p>
         </button>
@@ -1539,10 +1539,10 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
             setSection('dossiers');
             setDossierFilter('verified');
           }}
-          className="glass-card rounded-2xl p-3.5 text-left hover:border-zinc-400 transition-colors"
+          className="glass-card rounded-2xl p-3.5 text-left hover:border-white/25 transition-colors"
         >
-          <p className="text-[11px] font-mono uppercase text-[#52525B]">Verified Dossiers</p>
-          <p className="text-2xl font-mono font-semibold text-[#09090B] mt-1">
+          <p className="text-[11px] font-mono uppercase text-zinc-400">Verified Dossiers</p>
+          <p className="text-2xl font-mono font-semibold text-zinc-100 mt-1">
             {reportCounts.verifiedDossiers}
           </p>
         </button>
@@ -1552,10 +1552,10 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
             setSection('reports');
             setReportFilter('rejected');
           }}
-          className="glass-card rounded-2xl p-3.5 text-left hover:border-zinc-400 transition-colors"
+          className="glass-card rounded-2xl p-3.5 text-left hover:border-white/25 transition-colors"
         >
-          <p className="text-[11px] font-mono uppercase text-[#52525B]">Rejected Reports</p>
-          <p className="text-2xl font-mono font-semibold text-[#52525B] mt-1">
+          <p className="text-[11px] font-mono uppercase text-zinc-400">Rejected Reports</p>
+          <p className="text-2xl font-mono font-semibold text-zinc-400 mt-1">
             {reportCounts.rejected}
           </p>
         </button>
@@ -1569,8 +1569,8 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
             onClick={() => setSection('reports')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-mono transition-colors ${
               section === 'reports'
-                ? 'bg-[#09090B] text-white font-medium'
-                : 'glass-card text-[#52525B] hover:text-[#09090B]'
+                ? 'bg-zinc-100 text-[#09090B] font-medium'
+                : 'glass-card text-zinc-400 hover:text-white'
             }`}
           >
             <Inbox className="w-3.5 h-3.5" />
@@ -1581,8 +1581,8 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
             onClick={() => setSection('dossiers')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-mono transition-colors ${
               section === 'dossiers'
-                ? 'bg-[#09090B] text-white font-medium'
-                : 'glass-card text-[#52525B] hover:text-[#09090B]'
+                ? 'bg-zinc-100 text-[#09090B] font-medium'
+                : 'glass-card text-zinc-400 hover:text-white'
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
@@ -1593,8 +1593,8 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
             onClick={() => setSection('audit')}
             className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-mono transition-colors ${
               section === 'audit'
-                ? 'bg-[#09090B] text-white font-medium'
-                : 'glass-card text-[#52525B] hover:text-[#09090B]'
+                ? 'bg-zinc-100 text-[#09090B] font-medium'
+                : 'glass-card text-zinc-400 hover:text-white'
             }`}
           >
             <ScrollText className="w-3.5 h-3.5" />
@@ -1610,13 +1610,13 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Filter @handle, wallet, CA..."
-              className="w-full rounded-full border border-zinc-200 bg-white/90 pl-8 pr-7 py-1.5 text-xs font-mono text-[#09090B] focus:outline-none focus:border-zinc-400"
+              className="w-full rounded-full border border-white/10 bg-white/[0.05] pl-8 pr-7 py-1.5 text-xs font-mono text-zinc-100 focus:outline-none focus:border-white/30"
             />
             {searchTerm && (
               <button
                 type="button"
                 onClick={() => setSearchTerm('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-[#09090B]"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1642,8 +1642,8 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
               onClick={() => setReportFilter(key)}
               className={`px-3 py-1 rounded-lg border text-xs font-mono transition-colors ${
                 reportFilter === key
-                  ? 'border-zinc-900 bg-zinc-900 text-white'
-                  : 'border-zinc-200 bg-white text-[#52525B] hover:text-[#09090B]'
+                  ? 'border-zinc-100 bg-zinc-100 text-[#09090B] font-medium'
+                  : 'border-white/10 bg-zinc-950/90 text-zinc-400 hover:text-white'
               }`}
             >
               {label}
@@ -1667,8 +1667,8 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
               onClick={() => setDossierFilter(key)}
               className={`px-3 py-1 rounded-lg border text-xs font-mono transition-colors ${
                 dossierFilter === key
-                  ? 'border-zinc-900 bg-zinc-900 text-white'
-                  : 'border-zinc-200 bg-white text-[#52525B] hover:text-[#09090B]'
+                  ? 'border-zinc-100 bg-zinc-100 text-[#09090B] font-medium'
+                  : 'border-white/10 bg-zinc-950/90 text-zinc-400 hover:text-white'
               }`}
             >
               {label}
@@ -1678,7 +1678,7 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
       )}
 
       {toast && (
-        <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-mono text-emerald-800 flex items-center justify-between">
+        <div className="rounded-xl border border-emerald-500/35 bg-emerald-950/35 px-3.5 py-2 text-xs font-mono text-emerald-300 flex items-center justify-between">
           <span>{toast}</span>
           <button type="button" onClick={() => setToast(null)}>
             <X className="w-3.5 h-3.5" />
@@ -1688,13 +1688,13 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
 
       {/* Main Body */}
       {loading ? (
-        <div className="py-12 flex items-center justify-center text-[#52525B] text-xs font-mono gap-2">
+        <div className="py-12 flex items-center justify-center text-zinc-400 text-xs font-mono gap-2">
           <Loader2 className="w-4 h-4 animate-spin" />
           <span>Loading...</span>
         </div>
       ) : section === 'reports' ? (
         filteredReports.length === 0 ? (
-          <div className="glass-card rounded-2xl p-8 text-center text-xs font-mono text-[#52525B]">
+          <div className="glass-card rounded-2xl p-8 text-center text-xs font-mono text-zinc-400">
             No {reportFilter === 'all' ? '' : `${reportFilter} `}reports found.
           </div>
         ) : (
@@ -1718,7 +1718,7 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
         )
       ) : section === 'dossiers' ? (
         filteredDossiers.length === 0 ? (
-          <div className="glass-card rounded-2xl p-8 text-center text-xs font-mono text-[#52525B]">
+          <div className="glass-card rounded-2xl p-8 text-center text-xs font-mono text-zinc-400">
             No dossiers in {dossierFilter} queue.
           </div>
         ) : (
@@ -1737,26 +1737,26 @@ export function AdminConsole({ initialActor }: AdminConsoleProps) {
         )
       ) : (
         <div className="glass-card rounded-2xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-zinc-200 flex items-center gap-2 text-xs font-mono uppercase text-[#52525B]">
+          <div className="px-4 py-3 border-b border-white/10 flex items-center gap-2 text-xs font-mono uppercase text-zinc-400">
             <ScrollText className="w-3.5 h-3.5" />
             <span>Audit Trail ({auditEntries.length})</span>
           </div>
-          <div className="divide-y divide-zinc-200/70">
+          <div className="divide-y divide-white/[0.08]">
             {auditEntries.map((log) => (
               <div key={log.id} className="p-3.5 text-xs font-mono space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-zinc-900 text-white">{log.action}</span>
-                    <span className="text-[#52525B]">by {log.actor}</span>
+                    <span className="px-2 py-0.5 rounded bg-white/12 text-zinc-100 border border-white/15">{log.action}</span>
+                    <span className="text-zinc-400">by {log.actor}</span>
                   </div>
-                  <span className="text-[#52525B]">
+                  <span className="text-zinc-400">
                     {new Date(log.createdAt).toISOString().replace('T', ' ').slice(0, 19)} UTC
                   </span>
                 </div>
                 {log.targetId && (
-                  <div className="text-[#52525B] text-[11px]">targetId: {log.targetId}</div>
+                  <div className="text-zinc-400 text-[11px]">targetId: {log.targetId}</div>
                 )}
-                <pre className="text-[11px] text-zinc-600 overflow-x-auto">
+                <pre className="text-[11px] text-zinc-400 overflow-x-auto">
                   {JSON.stringify(log.details)}
                 </pre>
               </div>
