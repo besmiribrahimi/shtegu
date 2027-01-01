@@ -30,14 +30,28 @@ export async function GET(req: NextRequest) {
   }
 
   const state = req.nextUrl.searchParams.get('state') ?? 'all';
-  const entries = await getPublicDirectory(state);
+  try {
+    const entries = await getPublicDirectory(state);
 
-  return NextResponse.json(
-    {
-      state,
-      count: entries.length,
-      entries,
-    },
-    { status: 200, headers: CORS_HEADERS }
-  );
+    return NextResponse.json(
+      {
+        state,
+        count: entries.length,
+        entries,
+      },
+      {
+        status: 200,
+        headers: {
+          ...CORS_HEADERS,
+          'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120',
+        },
+      }
+    );
+  } catch (err) {
+    console.error('[api/v1/directory] Error:', err);
+    return NextResponse.json(
+      { error: 'Unable to load directory' },
+      { status: 500, headers: CORS_HEADERS }
+    );
+  }
 }

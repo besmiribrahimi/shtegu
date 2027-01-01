@@ -301,6 +301,74 @@ export async function lookupIntelligence(rawQuery: string): Promise<LookupResult
   };
 }
 
+const DIRECTORY_CACHE_TTL_MS = 30_000;
+const DOSSIER_CACHE_TTL_MS = 30_000;
+const KNOWN_WALLET_CACHE_TTL_MS = 60_000;
+
+const globalForLookupCache = globalThis as unknown as {
+  __directoryCache?: Map<string, { expiresAt: number; data: PublicDirectoryEntry[] }>;
+  __dossierCache?: Map<string, { expiresAt: number; data: PublicScammerProfile | null }>;
+  __knownWalletCache?: Map<string, { expiresAt: number; known: boolean }>;
+};
+
+const directoryCache = globalForLookupCache.__directoryCache ?? new Map();
+globalForLookupCache.__directoryCache = directoryCache;
+
+const dossierCache = globalForLookupCache.__dossierCache ?? new Map();
+globalForLookupCache.__dossierCache = dossierCache;
+
+const knownWalletCache = globalForLookupCache.__knownWalletCache ?? new Map();
+globalForLookupCache.__knownWalletCache = knownWalletCache;
+
+function lruSet<T>(cache: Map<string, T>, key: string, value: T, maxEntries: number): void {
+  if (cache.has(key)) cache.delete(key);
+  while (cache.size >= maxEntries) {
+    const oldest = cache.keys().next().value;
+    if (!oldest) break;
+    cache.delete(oldest);
+  }
+  cache.set(key, value);
+}
+
+/**
+ * Checks whether a wallet address belongs to a verified dossier (cached 60s).
+ * Used to avoid spending paid upstream RPC/Helius credits on arbitrary external addresses.
+ */
+export async function isKnownVerifiedWallet(chain: string, address: string): Promise<boolean> {
+  const cleanAddr = address.trim();
+  const key = `${chain.toUpperCase()}:${cleanAddr.toLowerCase()}`;
+  const now = Date.now();
+  const cached = knownWalletCache.get(key);
+  if (cached && cached.expiresAt > now) {
+    knownWalletCache.delete(key);
+    knownWalletCache.set(key, cached);
+    return cached.known;
+  }
+
+  try {
+    const rows = await db
+      .select({ id: scammers.id })
+      .from(scammers)
+      .where(
+        and(
+          eq(scammers.status, 'verified'),
+          sql`EXISTS (
+            SELECT 1
+            FROM jsonb_array_elements(${scammers.linkedWallets}) AS w
+            WHERE lower(w->>'address') = lower(${cleanAddr})
+          )`
+        )
+      )
+      .limit(1);
+
+    const known = rows.length > 0;
+    lruSet(knownWalletCache, key, { expiresAt: now + KNOWN_WALLET_CACHE_TTL_MS, known }, 500);
+    return known;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Fetches public verified profiles filtered by 3-state trust verdict for the directory view.
  */
@@ -309,6 +377,13 @@ export async function getPublicDirectory(stateFilter?: string): Promise<PublicDi
     stateFilter === 'black' || stateFilter === 'yellow' || stateFilter === 'green'
       ? stateFilter
       : null;
+
+  const cacheKey = validFilter ?? 'all';
+  const now = Date.now();
+  const cached = directoryCache.get(cacheKey);
+  if (cached && cached.expiresAt > now) {
+    return cached.data;
+  }
 
   const rows = await db
     .select()
@@ -321,7 +396,7 @@ export async function getPublicDirectory(stateFilter?: string): Promise<PublicDi
     .orderBy(desc(scammers.totalEstimatedStolenUsd), desc(scammers.updatedAt))
     .limit(60);
 
-  return rows.map((row) => ({
+  const data = rows.map((row) => ({
     id: row.id,
     xUserId: row.xUserId,
     currentHandle: row.currentHandle,
@@ -334,17 +409,29 @@ export async function getPublicDirectory(stateFilter?: string): Promise<PublicDi
     severity: row.severity,
     updatedAt: row.updatedAt.toISOString(),
   }));
+
+  lruSet(directoryCache, cacheKey, { expiresAt: now + DIRECTORY_CACHE_TTL_MS, data }, 8);
+  return data;
 }
 
 /**
- * Fetches a verified dossier by UUID for `/scammer/[id]`.
+ * Fetches a verified dossier by UUID for `/scammer/[id]` with short-TTL LRU caching.
+ * Live on-chain wallet telemetry is loaded lazily via `/api/v1/wallet-intel` on the client.
  */
 export async function getVerifiedDossierById(id: string): Promise<{
   profile: PublicScammerProfile | null;
-  btcWalletIntel: BtcLiveIntel[];
 }> {
   if (!isValidUuid(id)) {
-    return { profile: null, btcWalletIntel: [] };
+    return { profile: null };
+  }
+
+  const cacheKey = id.toLowerCase();
+  const now = Date.now();
+  const cached = dossierCache.get(cacheKey);
+  if (cached && cached.expiresAt > now) {
+    dossierCache.delete(cacheKey);
+    dossierCache.set(cacheKey, cached);
+    return { profile: cached.data };
   }
 
   const rows = await db
@@ -355,7 +442,8 @@ export async function getVerifiedDossierById(id: string): Promise<{
 
   const scammer = rows[0];
   if (!scammer) {
-    return { profile: null, btcWalletIntel: [] };
+    lruSet(dossierCache, cacheKey, { expiresAt: now + 15_000, data: null }, 200);
+    return { profile: null };
   }
 
   const approvedReports = await db
@@ -364,12 +452,8 @@ export async function getVerifiedDossierById(id: string): Promise<{
     .where(and(eq(reports.scammerId, scammer.id), eq(reports.status, 'approved')))
     .orderBy(desc(reports.createdAt));
 
-  const btcWallets = (scammer.linkedWallets ?? []).filter((w) => w.chain === 'BTC').slice(0, 2);
-  const btcIntelResults = await Promise.all(btcWallets.map((w) => fetchBtcAddressIntel(w.address)));
-  const btcWalletIntel = btcIntelResults.filter((item): item is NonNullable<typeof item> => item !== null);
+  const profile = serializeScammer(scammer, approvedReports);
+  lruSet(dossierCache, cacheKey, { expiresAt: now + DOSSIER_CACHE_TTL_MS, data: profile }, 200);
 
-  return {
-    profile: serializeScammer(scammer, approvedReports),
-    btcWalletIntel,
-  };
+  return { profile };
 }

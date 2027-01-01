@@ -56,11 +56,25 @@ export interface TokenIntelResponse {
 }
 
 const CACHE_TTL_MS = 60_000;
+const MAX_INTEL_CACHE_ENTRIES = 500;
 const globalForTokenIntel = globalThis as unknown as {
   __tokenIntelCache?: Map<string, { expiresAt: number; data: TokenIntelResponse }>;
+  __tokenIntelInFlight?: Map<string, Promise<TokenIntelResponse>>;
 };
 const intelCache = globalForTokenIntel.__tokenIntelCache ?? new Map();
 globalForTokenIntel.__tokenIntelCache = intelCache;
+const intelInFlight = globalForTokenIntel.__tokenIntelInFlight ?? new Map();
+globalForTokenIntel.__tokenIntelInFlight = intelInFlight;
+
+function setIntelCache(key: string, data: TokenIntelResponse, ttlMs = CACHE_TTL_MS): void {
+  if (intelCache.has(key)) intelCache.delete(key);
+  while (intelCache.size >= MAX_INTEL_CACHE_ENTRIES) {
+    const oldest = intelCache.keys().next().value;
+    if (!oldest) break;
+    intelCache.delete(oldest);
+  }
+  intelCache.set(key, { expiresAt: Date.now() + ttlMs, data });
+}
 
 interface DexPairRaw {
   chainId?: string;
@@ -180,12 +194,30 @@ export async function fetchTokenIntel(rawCa: string, chain: TokenChain): Promise
 
   const cached = intelCache.get(cacheKey);
   if (cached && cached.expiresAt > now) {
+    intelCache.delete(cacheKey);
+    intelCache.set(cacheKey, cached);
     return cached.data;
   }
 
   if (!isValidTokenCa(ca)) {
     return buildSimulatedDemoFallback(ca, chain, null);
   }
+
+  const pending = intelInFlight.get(cacheKey);
+  if (pending) return pending;
+
+  const task = loadTokenIntelUncached(ca, chain, cacheKey).finally(() => {
+    intelInFlight.delete(cacheKey);
+  });
+  intelInFlight.set(cacheKey, task);
+  return task;
+}
+
+async function loadTokenIntelUncached(
+  ca: string,
+  chain: TokenChain,
+  cacheKey: string
+): Promise<TokenIntelResponse> {
 
   const rugCheckPromise: Promise<RugCheckSummary | null> =
     chain === 'SOL'
@@ -246,7 +278,7 @@ export async function fetchTokenIntel(rawCa: string, chain: TokenChain): Promise
 
   if (!topPair || !topPair.pairAddress) {
     const fallback = buildSimulatedDemoFallback(ca, chain, rugCheck);
-    intelCache.set(cacheKey, { expiresAt: now + CACHE_TTL_MS, data: fallback });
+    setIntelCache(cacheKey, fallback);
     return fallback;
   }
 
@@ -312,9 +344,6 @@ export async function fetchTokenIntel(rawCa: string, chain: TokenChain): Promise
     trades,
   };
 
-  if (intelCache.size > 500) {
-    intelCache.clear();
-  }
-  intelCache.set(cacheKey, { expiresAt: now + CACHE_TTL_MS, data: result });
+  setIntelCache(cacheKey, result);
   return result;
 }

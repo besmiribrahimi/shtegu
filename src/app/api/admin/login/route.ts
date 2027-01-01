@@ -21,7 +21,7 @@ import { adminLoginSchema } from '@/lib/validation';
 
 const LOGIN_WINDOW_MS = 15 * 60_000;
 const MAX_IP_FAILURES = 10;
-const MAX_GLOBAL_FAILURES = 30;
+const MAX_GLOBAL_AUDIT_WRITES = 50;
 
 export async function POST(req: NextRequest) {
   if (!isAdminEnabled()) {
@@ -39,6 +39,7 @@ export async function POST(req: NextRequest) {
     return rateLimitErrorResponse(rate.retryAfterSec);
   }
 
+  let globalFailureCount = 0;
   try {
     const windowStart = new Date(Date.now() - LOGIN_WINDOW_MS);
     const [ipFailures, globalFailures] = await Promise.all([
@@ -58,10 +59,8 @@ export async function POST(req: NextRequest) {
         .where(and(eq(auditLogs.action, 'MOD_LOGIN_FAILED'), gte(auditLogs.createdAt, windowStart))),
     ]);
 
-    if (
-      Number(ipFailures[0]?.value ?? 0) >= MAX_IP_FAILURES ||
-      Number(globalFailures[0]?.value ?? 0) >= MAX_GLOBAL_FAILURES
-    ) {
+    globalFailureCount = Number(globalFailures[0]?.value ?? 0);
+    if (Number(ipFailures[0]?.value ?? 0) >= MAX_IP_FAILURES) {
       return rateLimitErrorResponse(Math.ceil(LOGIN_WINDOW_MS / 1000));
     }
   } catch (err) {
@@ -88,15 +87,19 @@ export async function POST(req: NextRequest) {
   }
 
   if (!verifyAdminSecret(parsed.data.secret)) {
-    await writeAuditLog({
-      actor: 'unauthenticated',
-      action: 'MOD_LOGIN_FAILED',
-      targetId: ipKey,
-      details: {
-        attemptedActor: parsed.data.actor,
-        ipHashPrefix: ipHash.slice(0, 12),
-      },
-    }).catch(() => undefined);
+    // Cap audit log writes globally so distributed probes cannot flood audit_logs
+    // without locking out legitimate admins from valid IPs.
+    if (globalFailureCount < MAX_GLOBAL_AUDIT_WRITES) {
+      await writeAuditLog({
+        actor: 'unauthenticated',
+        action: 'MOD_LOGIN_FAILED',
+        targetId: ipKey,
+        details: {
+          attemptedActor: parsed.data.actor,
+          ipHashPrefix: ipHash.slice(0, 12),
+        },
+      }).catch(() => undefined);
+    }
 
     return NextResponse.json({ error: 'Invalid credentials.' }, { status: 401 });
   }

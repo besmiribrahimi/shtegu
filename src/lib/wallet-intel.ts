@@ -1,5 +1,6 @@
 import { fetchBtcAddressIntel, formatSatsToBtc } from './btc';
 import { WALLET_CHAINS, type WalletChain } from './constants';
+import { isKnownVerifiedWallet } from './lookup';
 import { getWalletExplorerUrl } from './normalize';
 
 export interface WalletTxSummary {
@@ -26,12 +27,26 @@ const BTC_RE = /^(bc1[a-zA-HJ-NP-Z0-9]{25,87}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/
 const EVM_RE = /^0x[a-fA-F0-9]{40}$/;
 const SOL_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
-const CACHE_TTL_MS = 60_000;
+const CACHE_TTL_MS = 120_000;
+const MAX_WALLET_CACHE_ENTRIES = 500;
 const globalForWalletIntel = globalThis as unknown as {
   __walletIntelCache?: Map<string, { expiresAt: number; data: WalletIntelResponse }>;
+  __walletIntelInFlight?: Map<string, Promise<WalletIntelResponse>>;
 };
 const walletCache = globalForWalletIntel.__walletIntelCache ?? new Map();
 globalForWalletIntel.__walletIntelCache = walletCache;
+const walletInFlight = globalForWalletIntel.__walletIntelInFlight ?? new Map();
+globalForWalletIntel.__walletIntelInFlight = walletInFlight;
+
+function setWalletCache(key: string, data: WalletIntelResponse): void {
+  if (walletCache.has(key)) walletCache.delete(key);
+  while (walletCache.size >= MAX_WALLET_CACHE_ENTRIES) {
+    const oldest = walletCache.keys().next().value;
+    if (!oldest) break;
+    walletCache.delete(oldest);
+  }
+  walletCache.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, data });
+}
 
 export function isValidWalletAddressForChain(chain: WalletChain, address: string): boolean {
   const clean = address.trim();
@@ -55,8 +70,8 @@ async function fetchSolWalletIntel(address: string): Promise<WalletIntelResponse
   const explorerUrl = getWalletExplorerUrl('SOL', address);
   const heliusKey = process.env.HELIUS_API_KEY?.trim();
 
-  // Optional Helius enhanced wallet history
-  if (heliusKey) {
+  // Only spend paid Helius credits on wallets linked to verified dossiers
+  if (heliusKey && (await isKnownVerifiedWallet('SOL', address))) {
     try {
       const hRes = await fetch(
         `https://api.helius.xyz/v1/wallet/${encodeURIComponent(address)}/history?limit=15&api-key=${encodeURIComponent(heliusKey)}`,
@@ -276,50 +291,59 @@ export async function fetchWalletIntel(
 
   const cached = walletCache.get(cacheKey);
   if (cached && cached.expiresAt > now) {
+    walletCache.delete(cacheKey);
+    walletCache.set(cacheKey, cached);
     return cached.data;
   }
 
-  let result: WalletIntelResponse;
+  const pending = walletInFlight.get(cacheKey);
+  if (pending) return pending;
 
-  if (chain === 'BTC') {
-    const btc = await fetchBtcAddressIntel(address);
-    result = btc
-      ? {
-          address,
-          chain: 'BTC',
-          source: 'mempool.space',
-          balanceLabel: `${formatSatsToBtc(btc.confirmedBalanceSats)} BTC`,
-          txCountLabel: `${btc.txCount.toLocaleString('en-US')} total txs`,
-          rbfWarning: btc.hasUnconfirmedRbfRisk,
-          explorerUrl: btc.explorerUrl,
-          transactions: btc.recentTxIds.map((tx) => ({
-            hash: tx.txid,
-            type: tx.rbfEnabled ? 'BTC TX (RBF)' : 'BTC TX',
-            amountLabel: `Fee ${tx.feeSats.toLocaleString('en-US')} sats`,
-            status: tx.confirmed ? 'Confirmed' : 'Pending',
-            timestamp: null,
-            explorerUrl: `https://mempool.space/tx/${encodeURIComponent(tx.txid)}`,
-          })),
-        }
-      : {
-          address,
-          chain: 'BTC',
-          source: 'mempool.space',
-          balanceLabel: null,
-          txCountLabel: null,
-          rbfWarning: false,
-          explorerUrl: getWalletExplorerUrl('BTC', address),
-          transactions: [],
-        };
-  } else if (chain === 'SOL') {
-    result = await fetchSolWalletIntel(address);
-  } else {
-    result = await fetchEvmWalletIntel(address, chain);
-  }
+  const task = (async (): Promise<WalletIntelResponse> => {
+    let result: WalletIntelResponse;
 
-  if (walletCache.size > 500) {
-    walletCache.clear();
-  }
-  walletCache.set(cacheKey, { expiresAt: now + CACHE_TTL_MS, data: result });
-  return result;
+    if (chain === 'BTC') {
+      const btc = await fetchBtcAddressIntel(address);
+      result = btc
+        ? {
+            address,
+            chain: 'BTC',
+            source: 'mempool.space',
+            balanceLabel: `${formatSatsToBtc(btc.confirmedBalanceSats)} BTC`,
+            txCountLabel: `${btc.txCount.toLocaleString('en-US')} total txs`,
+            rbfWarning: btc.hasUnconfirmedRbfRisk,
+            explorerUrl: btc.explorerUrl,
+            transactions: btc.recentTxIds.map((tx) => ({
+              hash: tx.txid,
+              type: tx.rbfEnabled ? 'BTC TX (RBF)' : 'BTC TX',
+              amountLabel: `Fee ${tx.feeSats.toLocaleString('en-US')} sats`,
+              status: tx.confirmed ? 'Confirmed' : 'Pending',
+              timestamp: null,
+              explorerUrl: `https://mempool.space/tx/${encodeURIComponent(tx.txid)}`,
+            })),
+          }
+        : {
+            address,
+            chain: 'BTC',
+            source: 'mempool.space',
+            balanceLabel: null,
+            txCountLabel: null,
+            rbfWarning: false,
+            explorerUrl: getWalletExplorerUrl('BTC', address),
+            transactions: [],
+          };
+    } else if (chain === 'SOL') {
+      result = await fetchSolWalletIntel(address);
+    } else {
+      result = await fetchEvmWalletIntel(address, chain);
+    }
+
+    setWalletCache(cacheKey, result);
+    return result;
+  })().finally(() => {
+    walletInFlight.delete(cacheKey);
+  });
+
+  walletInFlight.set(cacheKey, task);
+  return task;
 }

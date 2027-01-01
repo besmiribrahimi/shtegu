@@ -97,6 +97,11 @@ function AmbientParticleCanvas({ accentColor }: { accentColor: string }) {
     if (canvas.parentElement) ro.observe(canvas.parentElement);
 
     const tick = () => {
+      if (document.hidden) {
+        animId = 0;
+        return;
+      }
+
       ctx.clearRect(0, 0, width, height);
 
       for (let i = 0; i < particles.length; i++) {
@@ -139,10 +144,25 @@ function AmbientParticleCanvas({ accentColor }: { accentColor: string }) {
       animId = window.requestAnimationFrame(tick);
     };
 
-    animId = window.requestAnimationFrame(tick);
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (animId) {
+          window.cancelAnimationFrame(animId);
+          animId = 0;
+        }
+      } else if (!animId) {
+        animId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    if (!document.hidden) {
+      animId = window.requestAnimationFrame(tick);
+    }
 
     return () => {
-      window.cancelAnimationFrame(animId);
+      if (animId) window.cancelAnimationFrame(animId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       ro.disconnect();
     };
   }, [accentColor]);

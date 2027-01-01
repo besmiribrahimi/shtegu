@@ -26,7 +26,7 @@ export async function OPTIONS() {
 
 export async function GET(req: NextRequest) {
   const ipHash = hashClientIp(getClientIp(req));
-  const rate = checkSlidingWindowRateLimit(`api:wallet-intel:${ipHash}`, 60, 60_000);
+  const rate = checkSlidingWindowRateLimit(`api:wallet-intel:${ipHash}`, 25, 60_000);
   if (!rate.allowed) {
     const res = rateLimitErrorResponse(rate.retryAfterSec);
     res.headers.set('Access-Control-Allow-Origin', '*');

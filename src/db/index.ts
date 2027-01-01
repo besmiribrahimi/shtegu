@@ -40,6 +40,8 @@ export function getPool(): Pool {
       max: maxConnections,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,
+      query_timeout: 10_000,
+      statement_timeout: 10_000,
     });
   }
   return globalForPg.__pgPool;

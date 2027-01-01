@@ -958,9 +958,9 @@ export function DossierView({ profile }: DossierViewProps) {
                         <ExternalLink className="w-2.5 h-2.5" />
                       </a>
                     )}
-                    {selected.token.xUrl && (
+                    {selected.token.xUrl && parseSafeArchiveUrl(selected.token.xUrl) && (
                       <a
-                        href={selected.token.xUrl}
+                        href={parseSafeArchiveUrl(selected.token.xUrl)!.toString()}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-white/95 text-[11px] font-mono text-[#09090B] hover:bg-[#09090B] hover:text-white transition-colors"
@@ -969,9 +969,9 @@ export function DossierView({ profile }: DossierViewProps) {
                         <ExternalLink className="w-2.5 h-2.5" />
                       </a>
                     )}
-                    {selected.token.telegramUrl && (
+                    {selected.token.telegramUrl && parseSafeArchiveUrl(selected.token.telegramUrl) && (
                       <a
-                        href={selected.token.telegramUrl}
+                        href={parseSafeArchiveUrl(selected.token.telegramUrl)!.toString()}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-zinc-200 bg-white/95 text-[11px] font-mono text-[#09090B] hover:bg-[#09090B] hover:text-white transition-colors"

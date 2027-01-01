@@ -68,12 +68,85 @@ export async function processProofImageToWebp(file: File): Promise<ProcessedProo
   };
 }
 
+const PUBLIC_PROOF_HIT_TTL_MS = 5 * 60_000;
+const PUBLIC_PROOF_MISS_TTL_MS = 30_000;
+const MAX_PROOF_CACHE_ENTRIES = 64;
+const MAX_PROOF_CACHE_BYTES = 24 * 1024 * 1024;
+
+interface ProofCacheEntry {
+  buffer: Buffer | null;
+  byteSize: number;
+  expiresAt: number;
+}
+
+const globalForProofCache = globalThis as unknown as {
+  __publicProofCache?: Map<string, ProofCacheEntry>;
+  __publicProofCacheBytes?: number;
+};
+
+const publicProofCache =
+  globalForProofCache.__publicProofCache ?? new Map<string, ProofCacheEntry>();
+globalForProofCache.__publicProofCache = publicProofCache;
+
+function getCacheBytes(): number {
+  return globalForProofCache.__publicProofCacheBytes ?? 0;
+}
+
+function setCacheBytes(bytes: number): void {
+  globalForProofCache.__publicProofCacheBytes = Math.max(0, bytes);
+}
+
+function setProofCacheEntry(key: string, buffer: Buffer | null, ttlMs: number): void {
+  const existing = publicProofCache.get(key);
+  if (existing) {
+    setCacheBytes(getCacheBytes() - existing.byteSize);
+    publicProofCache.delete(key);
+  }
+
+  const byteSize = buffer?.length ?? 0;
+  if (byteSize > MAX_PROOF_CACHE_BYTES / 2) {
+    return;
+  }
+
+  while (
+    publicProofCache.size >= MAX_PROOF_CACHE_ENTRIES ||
+    getCacheBytes() + byteSize > MAX_PROOF_CACHE_BYTES
+  ) {
+    const oldestKey = publicProofCache.keys().next().value;
+    if (!oldestKey) break;
+    const oldest = publicProofCache.get(oldestKey);
+    if (oldest) setCacheBytes(getCacheBytes() - oldest.byteSize);
+    publicProofCache.delete(oldestKey);
+  }
+
+  publicProofCache.set(key, {
+    buffer,
+    byteSize,
+    expiresAt: Date.now() + ttlMs,
+  });
+  setCacheBytes(getCacheBytes() + byteSize);
+}
+
 /**
  * Reads an EXIF-stripped WebP proof image ONLY if it belongs to an approved report
  * on a verified scammer dossier (preventing public exposure of pending/rejected uploads).
+ * Uses a bounded in-memory LRU cache to shield PostgreSQL from cache-busting floods.
  */
 export async function readPublicProofImage(filename: string): Promise<Buffer | null> {
   if (!isValidUploadFilename(filename)) return null;
+
+  const now = Date.now();
+  const cached = publicProofCache.get(filename);
+  if (cached) {
+    if (cached.expiresAt > now) {
+      // Refresh LRU position on hit
+      publicProofCache.delete(filename);
+      publicProofCache.set(filename, cached);
+      return cached.buffer;
+    }
+    setCacheBytes(getCacheBytes() - cached.byteSize);
+    publicProofCache.delete(filename);
+  }
 
   const rows = await db
     .select({ data: proofFiles.data })
@@ -90,12 +163,17 @@ export async function readPublicProofImage(filename: string): Promise<Buffer | n
     .limit(1);
 
   if (rows[0]?.data) {
-    return Buffer.isBuffer(rows[0].data) ? rows[0].data : Buffer.from(rows[0].data);
+    const buf = Buffer.isBuffer(rows[0].data) ? rows[0].data : Buffer.from(rows[0].data);
+    setProofCacheEntry(filename, buf, PUBLIC_PROOF_HIT_TTL_MS);
+    return buf;
   }
 
   // Legacy local disk fallback if UPLOAD_DIR is configured on self-hosted VPS
   const rawUploadDir = process.env.UPLOAD_DIR?.trim();
-  if (!rawUploadDir) return null;
+  if (!rawUploadDir) {
+    setProofCacheEntry(filename, null, PUBLIC_PROOF_MISS_TTL_MS);
+    return null;
+  }
 
   const approvedRefs = await db
     .select({ id: reports.id })
@@ -110,7 +188,10 @@ export async function readPublicProofImage(filename: string): Promise<Buffer | n
     )
     .limit(1);
 
-  if (approvedRefs.length === 0) return null;
+  if (approvedRefs.length === 0) {
+    setProofCacheEntry(filename, null, PUBLIC_PROOF_MISS_TTL_MS);
+    return null;
+  }
 
   const uploadDir = path.resolve(process.cwd(), rawUploadDir);
   const safeBase = path.basename(filename);
@@ -120,8 +201,11 @@ export async function readPublicProofImage(filename: string): Promise<Buffer | n
   }
 
   try {
-    return await fs.readFile(fullPath);
+    const buf = await fs.readFile(fullPath);
+    setProofCacheEntry(filename, buf, PUBLIC_PROOF_HIT_TTL_MS);
+    return buf;
   } catch {
+    setProofCacheEntry(filename, null, PUBLIC_PROOF_MISS_TTL_MS);
     return null;
   }
 }

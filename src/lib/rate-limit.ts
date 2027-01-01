@@ -21,21 +21,40 @@ function extractValidIp(raw: string | null | undefined): string | null {
 }
 
 /**
- * Resolves the client IP prioritizing platform-verified edge headers over spoofable X-Forwarded-For.
+ * Resolves the client IP using only headers verified by the active hosting platform.
+ * On Vercel (not behind Cloudflare), ignores client-spoofable CF-Connecting-IP headers
+ * unless TRUST_CF_HEADER=true is explicitly enabled.
  */
 export function getClientIp(req: NextRequest | Request): string {
-  const cfIp = extractValidIp(req.headers.get('cf-connecting-ip'));
-  if (cfIp) return cfIp;
+  const trustCf = process.env.TRUST_CF_HEADER?.trim().toLowerCase() === 'true';
+  const isVercel = process.env.VERCEL === '1' || process.env.VERCEL === 'true';
 
-  const vercelFwd = req.headers.get('x-vercel-forwarded-for');
-  if (vercelFwd) {
-    const parts = vercelFwd.split(',').map((s) => s.trim()).filter(Boolean);
-    const candidate = extractValidIp(parts[parts.length - 1]);
-    if (candidate) return candidate;
+  if (trustCf) {
+    const cfIp = extractValidIp(req.headers.get('cf-connecting-ip'));
+    if (cfIp) return cfIp;
   }
 
-  const realIp = extractValidIp(req.headers.get('x-real-ip'));
-  if (realIp) return realIp;
+  if (isVercel) {
+    const vercelFwd = req.headers.get('x-vercel-forwarded-for');
+    if (vercelFwd) {
+      const parts = vercelFwd.split(',').map((s) => s.trim()).filter(Boolean);
+      const candidate = extractValidIp(parts[parts.length - 1]);
+      if (candidate) return candidate;
+    }
+
+    const realIp = extractValidIp(req.headers.get('x-real-ip'));
+    if (realIp) return realIp;
+  } else {
+    const realIp = extractValidIp(req.headers.get('x-real-ip'));
+    if (realIp) return realIp;
+
+    const vercelFwd = req.headers.get('x-vercel-forwarded-for');
+    if (vercelFwd) {
+      const parts = vercelFwd.split(',').map((s) => s.trim()).filter(Boolean);
+      const candidate = extractValidIp(parts[parts.length - 1]);
+      if (candidate) return candidate;
+    }
+  }
 
   const fwd = req.headers.get('x-forwarded-for');
   if (fwd) {

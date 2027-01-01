@@ -134,6 +134,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Enforce combined upload size cap even when Content-Length is omitted (chunked requests)
+  const totalUploadBytes = fileEntries.reduce((sum, f) => sum + f.size, 0);
+  if (totalUploadBytes > 16 * 1024 * 1024) {
+    return NextResponse.json(
+      { error: 'Combined proof screenshot size must not exceed 16 MB.' },
+      { status: 413 }
+    );
+  }
+
   const processedImages: ProcessedProofImage[] = [];
   try {
     for (const file of fileEntries) {

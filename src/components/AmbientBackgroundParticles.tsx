@@ -86,81 +86,99 @@ export function AmbientBackgroundParticles() {
 
     let frame = 0;
     const tick = () => {
-      if (!document.hidden) {
-        frame += 0.025;
-        ctx.clearRect(0, 0, width, height);
+      if (document.hidden) {
+        animId = 0;
+        return;
+      }
 
-        for (let i = 0; i < particles.length; i++) {
-          const p = particles[i]!;
-          p.x += p.vx;
-          p.y += p.vy;
+      frame += 0.025;
+      ctx.clearRect(0, 0, width, height);
 
-          if (p.x < -12) p.x = width + 12;
-          if (p.x > width + 12) p.x = -12;
-          if (p.y < -12) p.y = height + 12;
-          if (p.y > height + 12) p.y = -12;
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i]!;
+        p.x += p.vx;
+        p.y += p.vy;
 
-          // Subtle drift links between neighboring particles
-          for (let j = i + 1; j < particles.length; j++) {
-            const q = particles[j]!;
-            const dx = p.x - q.x;
-            const dy = p.y - q.y;
-            const distSq = dx * dx + dy * dy;
-            if (distSq < 140 * 140) {
-              const opacity = (1 - Math.sqrt(distSq) / 140) * 0.14;
-              ctx.strokeStyle = `rgba(24, 24, 27, ${opacity.toFixed(3)})`;
-              ctx.lineWidth = 0.85;
-              ctx.beginPath();
-              ctx.moveTo(p.x, p.y);
-              ctx.lineTo(q.x, q.y);
-              ctx.stroke();
-            }
+        if (p.x < -12) p.x = width + 12;
+        if (p.x > width + 12) p.x = -12;
+        if (p.y < -12) p.y = height + 12;
+        if (p.y > height + 12) p.y = -12;
+
+        // Subtle drift links between neighboring particles
+        for (let j = i + 1; j < particles.length; j++) {
+          const q = particles[j]!;
+          const dx = p.x - q.x;
+          const dy = p.y - q.y;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < 140 * 140) {
+            const opacity = (1 - Math.sqrt(distSq) / 140) * 0.14;
+            ctx.strokeStyle = `rgba(24, 24, 27, ${opacity.toFixed(3)})`;
+            ctx.lineWidth = 0.85;
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(q.x, q.y);
+            ctx.stroke();
           }
-
-          // Interactive cursor proximity links
-          if (pointer.active) {
-            const dx = pointer.x - p.x;
-            const dy = pointer.y - p.y;
-            const distSq = dx * dx + dy * dy;
-            if (distSq < 165 * 165) {
-              const dist = Math.sqrt(distSq);
-              const opacity = (1 - dist / 165) * 0.24;
-              ctx.strokeStyle =
-                p.tone === 'crimson'
-                  ? `rgba(239, 68, 68, ${opacity.toFixed(3)})`
-                  : `rgba(9, 9, 11, ${opacity.toFixed(3)})`;
-              ctx.lineWidth = 1;
-              ctx.beginPath();
-              ctx.moveTo(p.x, p.y);
-              ctx.lineTo(pointer.x, pointer.y);
-              ctx.stroke();
-            }
-          }
-
-          const twinkle = 0.85 + Math.sin(frame + p.phase) * 0.15;
-          const fillAlpha = Math.min(0.7, p.alpha * twinkle);
-
-          if (p.tone === 'crimson') {
-            ctx.fillStyle = `rgba(239, 68, 68, ${fillAlpha.toFixed(3)})`;
-          } else if (p.tone === 'amber') {
-            ctx.fillStyle = `rgba(217, 119, 6, ${fillAlpha.toFixed(3)})`;
-          } else {
-            ctx.fillStyle = `rgba(24, 24, 27, ${fillAlpha.toFixed(3)})`;
-          }
-
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fill();
         }
+
+        // Interactive cursor proximity links
+        if (pointer.active) {
+          const dx = pointer.x - p.x;
+          const dy = pointer.y - p.y;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < 165 * 165) {
+            const dist = Math.sqrt(distSq);
+            const opacity = (1 - dist / 165) * 0.24;
+            ctx.strokeStyle =
+              p.tone === 'crimson'
+                ? `rgba(239, 68, 68, ${opacity.toFixed(3)})`
+                : `rgba(9, 9, 11, ${opacity.toFixed(3)})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(pointer.x, pointer.y);
+            ctx.stroke();
+          }
+        }
+
+        const twinkle = 0.85 + Math.sin(frame + p.phase) * 0.15;
+        const fillAlpha = Math.min(0.7, p.alpha * twinkle);
+
+        if (p.tone === 'crimson') {
+          ctx.fillStyle = `rgba(239, 68, 68, ${fillAlpha.toFixed(3)})`;
+        } else if (p.tone === 'amber') {
+          ctx.fillStyle = `rgba(217, 119, 6, ${fillAlpha.toFixed(3)})`;
+        } else {
+          ctx.fillStyle = `rgba(24, 24, 27, ${fillAlpha.toFixed(3)})`;
+        }
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       animId = window.requestAnimationFrame(tick);
     };
 
-    animId = window.requestAnimationFrame(tick);
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (animId) {
+          window.cancelAnimationFrame(animId);
+          animId = 0;
+        }
+      } else if (!animId) {
+        animId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    if (!document.hidden) {
+      animId = window.requestAnimationFrame(tick);
+    }
 
     return () => {
-      window.cancelAnimationFrame(animId);
+      if (animId) window.cancelAnimationFrame(animId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('resize', resize);
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseleave', onMouseLeave);
